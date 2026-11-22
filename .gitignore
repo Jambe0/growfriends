@@ -42,4 +42,5 @@ next-env.d.ts
 
 # Ignore AI/Agent related files and directories
 /.agents/
-/anti-slop
+/AGENTS.md
+/anti-slop/
