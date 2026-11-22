@@ -39,3 +39,7 @@ yarn-error.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Ignore AI/Agent related files and directories
+/.agents/
+/anti-slop
