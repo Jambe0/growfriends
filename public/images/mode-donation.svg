@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 340" width="480" height="340" fill="none">
+  <rect width="480" height="340" fill="#FAFBF8" />
+
+  <!-- Ground baseline -->
+  <line x1="60" y1="278" x2="420" y2="278" stroke="#181A19" stroke-width="1.6" stroke-linecap="round" />
+
+  <!-- Left: Twine-tied stack of textbooks -->
+  <g>
+    <!-- Book 1 (bottom, solid ink spine) -->
+    <rect x="86" y="242" width="190" height="36" rx="4" fill="#181A19" stroke="#181A19" stroke-width="2" />
+    <line x1="104" y1="255" x2="188" y2="255" stroke="#FAFBF8" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="104" y1="265" x2="156" y2="265" stroke="#FAFBF8" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
+    <rect x="242" y="248" width="24" height="24" rx="1.5" fill="#FAFBF8" />
+    <line x1="247" y1="255" x2="261" y2="255" stroke="#181A19" stroke-width="1.2" />
+    <line x1="247" y1="262" x2="261" y2="262" stroke="#181A19" stroke-width="1.2" />
+
+    <!-- Book 2 (middle, open page edge) -->
+    <rect x="98" y="206" width="174" height="36" rx="4" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <line x1="114" y1="216" x2="258" y2="216" stroke="#181A19" stroke-width="1.15" />
+    <line x1="114" y1="224" x2="258" y2="224" stroke="#181A19" stroke-width="1.15" />
+    <line x1="114" y1="232" x2="258" y2="232" stroke="#181A19" stroke-width="1.15" />
+
+    <!-- Book 3 (top hardcover) -->
+    <rect x="90" y="172" width="184" height="34" rx="4" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <rect x="90" y="172" width="32" height="34" rx="3" fill="#181A19" />
+    <line x1="136" y1="185" x2="226" y2="185" stroke="#181A19" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="136" y1="194" x2="196" y2="194" stroke="#181A19" stroke-width="1.2" stroke-linecap="round" />
+
+    <!-- Twine tie & bow on top -->
+    <line x1="182" y1="168" x2="182" y2="278" stroke="#181A19" stroke-width="2.2" />
+    <path d="M182 168 C166 146, 142 150, 152 166 C158 174, 174 172, 182 168 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <path d="M182 168 C198 146, 222 150, 212 166 C206 174, 190 172, 182 168 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <circle cx="182" cy="168" r="4" fill="#181A19" />
+  </g>
+
+  <!-- Right: Classic table study lamp + sprout note -->
+  <g>
+    <!-- Lamp base & stem -->
+    <path d="M306 278 C306 262, 378 262, 378 278 Z" fill="#181A19" stroke="#181A19" stroke-width="2" />
+    <line x1="342" y1="264" x2="342" y2="178" stroke="#181A19" stroke-width="2.4" />
+    <!-- Pull chain -->
+    <line x1="358" y1="178" x2="358" y2="210" stroke="#181A19" stroke-width="1.4" />
+    <circle cx="358" cy="213" r="3.5" fill="#181A19" />
+    <!-- Lamp shade -->
+    <path d="M312 118 H372 L392 178 H292 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2.1" stroke-linejoin="round" />
+    <!-- Fine vertical pleated ink lines on lampshade -->
+    <g stroke="#181A19" stroke-width="1.1" opacity="0.45">
+      <line x1="324" y1="120" x2="314" y2="176" />
+      <line x1="342" y1="120" x2="342" y2="176" />
+      <line x1="360" y1="120" x2="370" y2="176" />
+    </g>
+    <!-- Minimalist passing arrow above books toward lamp -->
+    <path d="M182 122 C214 82, 266 78, 294 98" stroke="#181A19" stroke-width="1.5" stroke-dasharray="4 5" stroke-linecap="round" />
+    <path d="M286 99 L295 99 L292 90" stroke="#181A19" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+  </g>
+</svg>

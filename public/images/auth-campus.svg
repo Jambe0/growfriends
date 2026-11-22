@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 460" width="460" height="460" fill="none">
+  <rect width="460" height="460" fill="#F1F4F0" />
+
+  <!-- Arched campus library window -->
+  <g>
+    <path
+      d="M140 278 V136 C140 86, 180 48, 230 48 C280 48, 320 86, 320 136 V278 Z"
+      fill="#FFFFFF"
+      stroke="#181A19"
+      stroke-width="2"
+    />
+    <path
+      d="M152 278 V138 C152 94, 186 60, 230 60 C274 60, 308 94, 308 138 V278"
+      stroke="#181A19"
+      stroke-width="1.2"
+      opacity="0.45"
+    />
+    <!-- Window mullions -->
+    <line x1="230" y1="48" x2="230" y2="278" stroke="#181A19" stroke-width="1.8" />
+    <line x1="140" y1="158" x2="320" y2="158" stroke="#181A19" stroke-width="1.8" />
+    <line x1="140" y1="222" x2="320" y2="222" stroke="#181A19" stroke-width="1.3" opacity="0.55" />
+    <!-- Subtle diagonal window sunlight strokes -->
+    <g stroke="#181A19" stroke-width="1.1" opacity="0.28" stroke-linecap="round">
+      <line x1="172" y1="104" x2="208" y2="140" />
+      <line x1="184" y1="96" x2="212" y2="124" />
+      <line x1="252" y1="176" x2="288" y2="212" />
+      <line x1="266" y1="176" x2="294" y2="204" />
+    </g>
+  </g>
+
+  <!-- Study table surface -->
+  <rect x="52" y="302" width="356" height="14" rx="3" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+  <path d="M84 316 L76 392 H90 L98 316 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" stroke-linejoin="round" />
+  <path d="M376 316 L384 392 H370 L362 316 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" stroke-linejoin="round" />
+  <line x1="96" y1="340" x2="364" y2="340" stroke="#181A19" stroke-width="1.6" />
+  <line x1="40" y1="392" x2="420" y2="392" stroke="#181A19" stroke-width="1.5" stroke-linecap="round" />
+
+  <!-- LEFT: Potted sprout plant -->
+  <g>
+    <path d="M98 302 L91 262 H133 L126 302 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" stroke-linejoin="round" />
+    <rect x="86" y="253" width="52" height="9" rx="2" fill="#181A19" />
+    <line x1="112" y1="253" x2="112" y2="196" stroke="#181A19" stroke-width="2" stroke-linecap="round" />
+    <path
+      d="M112 234 C86 227, 80 206, 94 198 C108 202, 114 218, 112 234 Z"
+      fill="#FFFFFF"
+      stroke="#181A19"
+      stroke-width="1.9"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M112 218 C138 211, 144 190, 130 182 C116 186, 110 202, 112 218 Z"
+      fill="#181A19"
+      stroke="#181A19"
+      stroke-width="1.9"
+      stroke-linejoin="round"
+    />
+    <line x1="97" y1="205" x2="108" y2="225" stroke="#181A19" stroke-width="1.1" stroke-linecap="round" />
+  </g>
+
+  <!-- CENTER-LEFT: Ceramic mug -->
+  <g>
+    <rect x="148" y="270" width="30" height="32" rx="4" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <path d="M178 276 C188 276, 188 294, 178 294" stroke="#181A19" stroke-width="2" fill="none" />
+    <path d="M158 262 C156 256, 162 252, 160 246" stroke="#181A19" stroke-width="1.2" stroke-linecap="round" opacity="0.55" />
+    <path d="M168 262 C166 256, 172 252, 170 246" stroke="#181A19" stroke-width="1.2" stroke-linecap="round" opacity="0.55" />
+  </g>
+
+  <!-- CENTER-RIGHT: Stack of 3 university textbooks + bookmark -->
+  <g>
+    <!-- Bottom textbook (solid black ink spine) -->
+    <rect x="200" y="274" width="128" height="28" rx="3" fill="#181A19" stroke="#181A19" stroke-width="2" />
+    <line x1="214" y1="284" x2="278" y2="284" stroke="#FAFBF8" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="214" y1="292" x2="252" y2="292" stroke="#FAFBF8" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
+
+    <!-- Middle textbook (white pages) -->
+    <rect x="208" y="248" width="118" height="26" rx="3" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <line x1="220" y1="256" x2="314" y2="256" stroke="#181A19" stroke-width="1.1" />
+    <line x1="220" y1="262" x2="314" y2="262" stroke="#181A19" stroke-width="1.1" />
+    <line x1="220" y1="268" x2="314" y2="268" stroke="#181A19" stroke-width="1.1" />
+
+    <!-- Top textbook -->
+    <rect x="202" y="224" width="122" height="24" rx="3" fill="#FFFFFF" stroke="#181A19" stroke-width="2" />
+    <rect x="202" y="224" width="22" height="24" rx="2" fill="#181A19" />
+    <line x1="234" y1="233" x2="298" y2="233" stroke="#181A19" stroke-width="1.4" stroke-linecap="round" />
+    <line x1="234" y1="240" x2="274" y2="240" stroke="#181A19" stroke-width="1.1" stroke-linecap="round" />
+
+    <!-- Scientific calculator resting cleanly on top of books -->
+    <rect x="242" y="196" width="54" height="28" rx="4" fill="#181A19" stroke="#181A19" stroke-width="1.8" />
+    <rect x="248" y="201" width="20" height="18" rx="2" fill="#FFFFFF" />
+    <g fill="#FFFFFF">
+      <circle cx="276" cy="205" r="2" />
+      <circle cx="284" cy="205" r="2" />
+      <circle cx="276" cy="213" r="2" />
+      <circle cx="284" cy="213" r="2" />
+    </g>
+  </g>
+
+  <!-- RIGHT: Hanging canvas student tote bag -->
+  <g>
+    <path d="M342 292 C342 260, 384 260, 384 292" stroke="#181A19" stroke-width="2" fill="none" />
+    <path d="M336 292 H390 L386 362 H340 Z" fill="#FFFFFF" stroke="#181A19" stroke-width="2" stroke-linejoin="round" />
+    <line x1="341" y1="302" x2="385" y2="302" stroke="#181A19" stroke-width="1.1" stroke-dasharray="3 3" />
+    <rect x="351" y="318" width="24" height="22" rx="2" fill="#181A19" />
+  </g>
+</svg>
