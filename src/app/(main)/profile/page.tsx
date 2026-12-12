@@ -20,7 +20,7 @@ export default async function ProfilePage() {
   const { supabase, user, profile } = await requireAuthenticatedContext("/profile");
 
   const [myItems, myRequests] = await Promise.all([
-    getUserItems(supabase, user.id),
+    getUserItems(supabase, user.id, profile),
     getUserRequests(supabase, user.id),
   ]);
 
@@ -79,7 +79,7 @@ export default async function ProfilePage() {
           <TabsTrigger value="items">Barang Saya ({myItems.length})</TabsTrigger>
           <TabsTrigger value="active">Aktif ({activeRequests.length})</TabsTrigger>
           <TabsTrigger value="completed">Selesai ({completedRequests.length})</TabsTrigger>
-          <TabsTrigger value="settings">Pengaturan</TabsTrigger>
+          <TabsTrigger value="identity">Identitas & Privasi Kontak</TabsTrigger>
         </TabsList>
 
         <TabsContent value="items">
@@ -166,7 +166,7 @@ export default async function ProfilePage() {
           )}
         </TabsContent>
 
-        <TabsContent value="settings">
+        <TabsContent value="identity">
           <ProfileEditor profile={profile} />
         </TabsContent>
       </Tabs>

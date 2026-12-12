@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { loginAction } from "@/lib/actions/auth";
 import { loginSchema } from "@/lib/validations/schemas";
 
@@ -49,17 +50,24 @@ export function LoginForm({
       const safeNext =
         nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
           ? nextPath
-          : "/home";
+          : "/";
       router.push(safeNext);
       router.refresh();
     });
   }
 
+  const registerHref =
+    nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
+      ? `/register?next=${encodeURIComponent(nextPath)}`
+      : "/register";
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[#1E2E25]">Masuk</h1>
-        <p className="mt-1 text-sm text-[#4E6156]">Gunakan akun mahasiswa GrowFriends Anda.</p>
+        <p className="mt-1 text-sm text-[#4E6156]">
+          Gunakan akun GrowFriends Anda. Diutamakan untuk mahasiswa UIN.
+        </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -67,15 +75,19 @@ export function LoginForm({
         {serverError ? <Alert variant="error">{serverError}</Alert> : null}
 
         <div className="space-y-1.5">
-          <Label htmlFor="login-email">Email Universitas</Label>
+          <Label htmlFor="login-email">Email</Label>
           <Input
             id="login-email"
             type="email"
             autoComplete="email"
-            placeholder="nama@student.kampus.ac.id"
+            placeholder="NIM@student.uinsgd.ac.id"
+            aria-describedby="login-email-hint"
             aria-invalid={Boolean(errors.university_email)}
             {...register("university_email")}
           />
+          <p id="login-email-hint" className="text-xs text-[#4E6156]">
+            Diutamakan email student UIN (NIM@student.uinsgd.ac.id), namun email biasa tetap diperbolehkan.
+          </p>
           {errors.university_email ? (
             <p className="text-xs font-medium text-[#A62218]">{errors.university_email.message}</p>
           ) : null}
@@ -91,9 +103,8 @@ export function LoginForm({
               Lupa kata sandi?
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id="login-password"
-            type="password"
             autoComplete="current-password"
             placeholder="Masukkan kata sandi"
             aria-invalid={Boolean(errors.password)}
@@ -110,7 +121,7 @@ export function LoginForm({
 
         <p className="pt-2 text-center text-sm text-[#4E6156]">
           Belum punya akun?{" "}
-          <Link href="/register" className="font-semibold text-[#2B6244] hover:underline">
+          <Link href={registerHref} className="font-semibold text-[#2B6244] hover:underline">
             Daftar
           </Link>
         </p>

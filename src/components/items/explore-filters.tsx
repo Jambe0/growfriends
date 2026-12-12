@@ -16,6 +16,7 @@ interface ExploreFiltersProps {
     category: string;
     method: string;
     condition: string;
+    buyout: boolean;
     sort: string;
   };
 }
@@ -26,6 +27,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
   const [category, setCategory] = useState(initialValues.category);
   const [method, setMethod] = useState(initialValues.method);
   const [condition, setCondition] = useState(initialValues.condition);
+  const [buyout, setBuyout] = useState(initialValues.buyout);
   const [sort, setSort] = useState(initialValues.sort);
 
   function applyFilters(next: {
@@ -33,6 +35,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
     category: string;
     method: string;
     condition: string;
+    buyout: boolean;
     sort: string;
   }) {
     const params = new URLSearchParams();
@@ -40,6 +43,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
     if (next.category) params.set("category", next.category);
     if (next.method) params.set("method", next.method);
     if (next.condition) params.set("condition", next.condition);
+    if (next.buyout) params.set("buyout", "1");
     if (next.sort && next.sort !== "newest") params.set("sort", next.sort);
     const qs = params.toString();
     router.push(qs ? `/explore?${qs}` : "/explore");
@@ -47,7 +51,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    applyFilters({ q, category, method, condition, sort });
+    applyFilters({ q, category, method, condition, buyout, sort });
   }
 
   function handleReset() {
@@ -55,11 +59,14 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
     setCategory("");
     setMethod("");
     setCondition("");
+    setBuyout(false);
     setSort("newest");
     router.push("/explore");
   }
 
-  const hasActiveFilters = Boolean(q || category || method || condition || sort !== "newest");
+  const hasActiveFilters = Boolean(
+    q || category || method || condition || buyout || sort !== "newest",
+  );
 
   return (
     <form
@@ -114,7 +121,14 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
           onChange={(e) => {
             const val = e.target.value;
             setMethod(val);
-            applyFilters({ q, category, method: val, condition, sort });
+            applyFilters({
+              q,
+              category,
+              method: val,
+              condition,
+              buyout: val === "DONATION" ? false : buyout,
+              sort,
+            });
           }}
         >
           <option value="">Semua Metode</option>
@@ -123,6 +137,21 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
           <option value="EXCHANGE">Tukar</option>
         </SelectField>
       </div>
+
+      <label className="flex items-center gap-2.5 rounded-lg border border-[#E6ECE7] bg-[#FAFBF8] px-3 py-2.5 text-xs font-medium text-[#1E2E25]">
+        <input
+          type="checkbox"
+          checked={buyout}
+          disabled={method === "DONATION"}
+          onChange={(e) => {
+            const checked = e.target.checked;
+            setBuyout(checked);
+            applyFilters({ q, category, method, condition, buyout: checked, sort });
+          }}
+          className="h-4 w-4 accent-[#2B6244]"
+        />
+        <span>Hanya yang bisa tawar beli</span>
+      </label>
 
       <div className="space-y-1.5">
         <Label htmlFor="filter-category" className="text-xs font-semibold text-[#1E2E25]">
@@ -134,7 +163,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
           onChange={(e) => {
             const val = e.target.value;
             setCategory(val);
-            applyFilters({ q, category: val, method, condition, sort });
+            applyFilters({ q, category: val, method, condition, buyout, sort });
           }}
         >
           <option value="">Semua Kategori</option>
@@ -156,7 +185,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
           onChange={(e) => {
             const val = e.target.value;
             setCondition(val);
-            applyFilters({ q, category, method, condition: val, sort });
+            applyFilters({ q, category, method, condition: val, buyout, sort });
           }}
         >
           <option value="">Semua Kondisi</option>
@@ -177,7 +206,7 @@ export function ExploreFilters({ categories, initialValues }: ExploreFiltersProp
           onChange={(e) => {
             const val = e.target.value;
             setSort(val);
-            applyFilters({ q, category, method, condition, sort: val });
+            applyFilters({ q, category, method, condition, buyout, sort: val });
           }}
         >
           <option value="newest">Terbaru</option>

@@ -1,4 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
+import { getSupabaseConfig } from "@/lib/supabase/config";
 import type {
   Category,
   CounterpartyContact,
@@ -10,12 +12,58 @@ import type {
   NeedResponseWithDetails,
   NeedWithDetails,
   NotificationItem,
+  OfferNegotiation,
   Profile,
   PublicProfile,
   ReportWithReporter,
   SharingMethod,
   Transaction,
 } from "@/types/database";
+
+function formatSupabaseQueryError(rawMessage: string): string {
+  const lower = rawMessage.toLowerCase();
+  if (
+    lower.includes("<!doctype html") ||
+    lower.includes("<html") ||
+    lower.includes("fetch failed") ||
+    lower.includes("enotfound") ||
+    lower.includes("econnrefused")
+  ) {
+    return "Koneksi ke server database sementara tidak tersedia. Pastikan proyek Supabase sedang aktif lalu muat ulang halaman.";
+  }
+
+  if (
+    lower.includes("allow_buyout") ||
+    lower.includes("buyout_reference_price") ||
+    lower.includes("offer_negotiations")
+  ) {
+    return "Skema database belum diperbarui untuk fitur Tawar Beli. Jalankan migrasi SQL 202612120001 dan 202612120002 di Supabase SQL Editor.";
+  }
+
+  return rawMessage.length > 220 ? `${rawMessage.slice(0, 220)}...` : rawMessage;
+}
+
+const getCachedActiveCategories = unstable_cache(
+  async (): Promise<Category[]> => {
+    const config = getSupabaseConfig();
+    if (!config) return [];
+
+    const publicClient = createSupabaseClient(config.url, config.publishableKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data } = await publicClient
+      .from("categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true });
+
+    return (data as Category[] | null) ?? [];
+  },
+  ["active-categories-v1"],
+  { revalidate: 300, tags: ["categories"] },
+);
 
 export async function fetchPublicProfilesMap(
   supabase: SupabaseClient,
@@ -42,6 +90,11 @@ export async function getCategories(
   supabase: SupabaseClient,
   includeInactive = false,
 ): Promise<Category[]> {
+  if (!includeInactive) {
+    const cached = await getCachedActiveCategories();
+    if (cached.length > 0) return cached;
+  }
+
   let query = supabase
     .from("categories")
     .select("*")
@@ -61,20 +114,27 @@ interface RawItemRow extends Item {
   images: ItemImage[] | null;
 }
 
-async function hydrateItems(
-  supabase: SupabaseClient,
+function mapHydratedItems(
   rows: RawItemRow[],
-): Promise<ItemWithDetails[]> {
-  const ownerMap = await fetchPublicProfilesMap(
-    supabase,
-    rows.map((r) => r.owner_id),
-  );
-
+  ownerMap: Map<string, PublicProfile>,
+): ItemWithDetails[] {
   return rows.map((row) => ({
     ...row,
     images: [...(row.images ?? [])].sort((a, b) => a.sort_order - b.sort_order),
     owner: ownerMap.get(row.owner_id) ?? null,
   }));
+}
+
+async function hydrateItems(
+  supabase: SupabaseClient,
+  rows: RawItemRow[],
+): Promise<ItemWithDetails[]> {
+  if (rows.length === 0) return [];
+  const ownerMap = await fetchPublicProfilesMap(
+    supabase,
+    rows.map((r) => r.owner_id),
+  );
+  return mapHydratedItems(rows, ownerMap);
 }
 
 export interface ExploreItemsFilter {
@@ -83,6 +143,7 @@ export interface ExploreItemsFilter {
   method?: SharingMethod | "";
   condition?: string;
   status?: string;
+  buyoutOnly?: boolean;
   sort?: "newest" | "oldest";
   limit?: number;
 }
@@ -114,27 +175,38 @@ export async function getItems(
     query = query.eq("condition", filters.condition);
   }
 
+  if (filters.buyoutOnly) {
+    query = query.eq("allow_buyout", true);
+  }
+
   if (filters.category) {
-    // Support filtering either by UUID or category slug
     if (/^[0-9a-f-]{36}$/i.test(filters.category)) {
       query = query.eq("category_id", filters.category);
     } else {
-      const { data: cat } = await supabase
-        .from("categories")
-        .select("id")
-        .eq("slug", filters.category)
-        .maybeSingle();
-      if (cat?.id) {
-        query = query.eq("category_id", cat.id);
+      const cachedCats = await getCachedActiveCategories();
+      const matchedCat = cachedCats.find((c) => c.slug === filters.category);
+      if (matchedCat) {
+        query = query.eq("category_id", matchedCat.id);
       } else {
-        return { items: [], error: null };
+        const { data: cat } = await supabase
+          .from("categories")
+          .select("id")
+          .eq("slug", filters.category)
+          .maybeSingle();
+        if (cat?.id) {
+          query = query.eq("category_id", cat.id);
+        } else {
+          return { items: [], error: null };
+        }
       }
     }
   }
 
   if (filters.q && filters.q.trim()) {
     const safeTerm = filters.q.trim().replace(/[,%()]/g, " ");
-    query = query.or(`title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,location_note.ilike.%${safeTerm}%`);
+    query = query.or(
+      `title.ilike.%${safeTerm}%,description.ilike.%${safeTerm}%,location_note.ilike.%${safeTerm}%`,
+    );
   }
 
   query = query.order("created_at", { ascending: filters.sort === "oldest" });
@@ -145,11 +217,32 @@ export async function getItems(
 
   const { data, error } = await query;
   if (error) {
-    return { items: [], error: error.message };
+    return { items: [], error: formatSupabaseQueryError(error.message) };
   }
 
   const hydrated = await hydrateItems(supabase, (data as unknown as RawItemRow[]) ?? []);
   return { items: hydrated, error: null };
+}
+
+export function deriveRecommendedItems(
+  pool: ItemWithDetails[],
+  currentUserId: string,
+  userFaculty: string,
+  limit = 4,
+): ItemWithDetails[] {
+  const candidates = pool.filter(
+    (item) => item.status === "AVAILABLE" && item.owner_id !== currentUserId,
+  );
+  const facultyLower = userFaculty.trim().toLowerCase();
+
+  candidates.sort((a, b) => {
+    const aSameFaculty = a.owner?.faculty?.trim().toLowerCase() === facultyLower ? 1 : 0;
+    const bSameFaculty = b.owner?.faculty?.trim().toLowerCase() === facultyLower ? 1 : 0;
+    if (aSameFaculty !== bSameFaculty) return bSameFaculty - aSameFaculty;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+
+  return candidates.slice(0, limit);
 }
 
 export async function getRecommendedItems(
@@ -164,18 +257,7 @@ export async function getRecommendedItems(
     limit: 24,
   });
 
-  const candidates = items.filter((item) => item.owner_id !== currentUserId);
-  const facultyLower = userFaculty.trim().toLowerCase();
-
-  // Prioritize items shared by fellow students from the same faculty, then newest available
-  candidates.sort((a, b) => {
-    const aSameFaculty = a.owner?.faculty?.trim().toLowerCase() === facultyLower ? 1 : 0;
-    const bSameFaculty = b.owner?.faculty?.trim().toLowerCase() === facultyLower ? 1 : 0;
-    if (aSameFaculty !== bSameFaculty) return bSameFaculty - aSameFaculty;
-    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-  });
-
-  return candidates.slice(0, limit);
+  return deriveRecommendedItems(items, currentUserId, userFaculty, limit);
 }
 
 export async function getItemById(
@@ -202,6 +284,7 @@ export async function getItemById(
 export async function getUserItems(
   supabase: SupabaseClient,
   userId: string,
+  knownOwner?: Profile,
 ): Promise<ItemWithDetails[]> {
   const { data } = await supabase
     .from("items")
@@ -216,7 +299,49 @@ export async function getUserItems(
     .eq("is_removed", false)
     .order("created_at", { ascending: false });
 
-  return hydrateItems(supabase, (data as unknown as RawItemRow[]) ?? []);
+  const rows = (data as unknown as RawItemRow[]) ?? [];
+  if (rows.length === 0) return [];
+
+  if (knownOwner && knownOwner.id === userId) {
+    const ownerMap = new Map<string, PublicProfile>([
+      [
+        knownOwner.id,
+        {
+          id: knownOwner.id,
+          full_name: knownOwner.full_name,
+          faculty: knownOwner.faculty,
+          study_program: knownOwner.study_program,
+          avatar_url: knownOwner.avatar_url,
+          bio: knownOwner.bio,
+          is_suspended: knownOwner.is_suspended,
+          created_at: knownOwner.created_at,
+        },
+      ],
+    ]);
+    return mapHydratedItems(rows, ownerMap);
+  }
+
+  return hydrateItems(supabase, rows);
+}
+
+export interface AvailableItemOption {
+  id: string;
+  title: string;
+}
+
+export async function getUserAvailableItemOptions(
+  supabase: SupabaseClient,
+  userId: string,
+): Promise<AvailableItemOption[]> {
+  const { data } = await supabase
+    .from("items")
+    .select("id, title")
+    .eq("owner_id", userId)
+    .eq("is_removed", false)
+    .eq("status", "AVAILABLE")
+    .order("created_at", { ascending: false });
+
+  return (data as AvailableItemOption[] | null) ?? [];
 }
 
 interface RawNeedRow extends Need {
@@ -229,12 +354,15 @@ export interface NeedsFilter {
   method?: SharingMethod | "";
   status?: string;
   limit?: number;
+  includeResponses?: boolean;
 }
 
 export async function getNeeds(
   supabase: SupabaseClient,
   filters: NeedsFilter = {},
 ): Promise<{ needs: NeedWithDetails[]; error: string | null }> {
+  const includeResponses = filters.includeResponses ?? true;
+
   let query = supabase
     .from("needs")
     .select(
@@ -257,15 +385,21 @@ export async function getNeeds(
     if (/^[0-9a-f-]{36}$/i.test(filters.category)) {
       query = query.eq("category_id", filters.category);
     } else {
-      const { data: cat } = await supabase
-        .from("categories")
-        .select("id")
-        .eq("slug", filters.category)
-        .maybeSingle();
-      if (cat?.id) {
-        query = query.eq("category_id", cat.id);
+      const cachedCats = await getCachedActiveCategories();
+      const matchedCat = cachedCats.find((c) => c.slug === filters.category);
+      if (matchedCat) {
+        query = query.eq("category_id", matchedCat.id);
       } else {
-        return { needs: [], error: null };
+        const { data: cat } = await supabase
+          .from("categories")
+          .select("id")
+          .eq("slug", filters.category)
+          .maybeSingle();
+        if (cat?.id) {
+          query = query.eq("category_id", cat.id);
+        } else {
+          return { needs: [], error: null };
+        }
       }
     }
   }
@@ -281,17 +415,19 @@ export async function getNeeds(
 
   const { data, error } = await query;
   if (error) {
-    return { needs: [], error: error.message };
+    return { needs: [], error: formatSupabaseQueryError(error.message) };
   }
 
   const rows = (data as unknown as RawNeedRow[]) ?? [];
-  const needIds = rows.map((r) => r.id);
+  if (rows.length === 0) {
+    return { needs: [], error: null };
+  }
 
-  // Fetch responses accessible to current user (RLS restricts to need owner, responder, or admin)
+  const needIds = rows.map((r) => r.id);
   const responsesByNeed = new Map<string, NeedResponseWithDetails[]>();
   const extraUserIds: string[] = [];
 
-  if (needIds.length > 0) {
+  if (includeResponses && needIds.length > 0) {
     const { data: respData } = await supabase
       .from("need_responses")
       .select(
@@ -303,9 +439,12 @@ export async function getNeeds(
       .in("need_id", needIds)
       .order("created_at", { ascending: false });
 
-    const rawResponses = (respData as Array<
-      NeedResponseWithDetails & { offered_item: Pick<Item, "id" | "title" | "sharing_method" | "status"> | null }
-    > | null) ?? [];
+    const rawResponses =
+      (respData as Array<
+        NeedResponseWithDetails & {
+          offered_item: Pick<Item, "id" | "title" | "sharing_method" | "status"> | null;
+        }
+      > | null) ?? [];
 
     for (const r of rawResponses) {
       extraUserIds.push(r.responder_id);
@@ -362,12 +501,18 @@ interface RawRequestRow {
   requester_id: string;
   owner_id: string;
   sharing_method: SharingMethod;
+  request_type?: ItemRequestWithDetails["request_type"];
   status: ItemRequestWithDetails["status"];
   message: string;
   borrow_start_date: string | null;
   borrow_end_date: string | null;
   exchange_item_title: string | null;
   exchange_item_description: string | null;
+  offered_price?: number | null;
+  current_offer_price?: number | null;
+  last_offer_by?: string | null;
+  negotiation_round?: number;
+  agreed_price?: number | null;
   owner_note: string | null;
   handover_note: string | null;
   created_at: string;
@@ -376,32 +521,61 @@ interface RawRequestRow {
   transaction: Transaction | Transaction[] | null;
 }
 
-async function hydrateRequests(
-  supabase: SupabaseClient,
+function mapHydratedRequests(
   rows: RawRequestRow[],
-): Promise<ItemRequestWithDetails[]> {
-  const profileMap = await fetchPublicProfilesMap(
-    supabase,
-    rows.flatMap((r) => [r.owner_id, r.requester_id]),
-  );
-
+  profileMap: Map<string, PublicProfile>,
+  negotiationsByRequest?: Map<string, OfferNegotiation[]>,
+): ItemRequestWithDetails[] {
   return rows
-    .filter((row): row is RawRequestRow & { item: NonNullable<RawRequestRow["item"]> } => Boolean(row.item))
+    .filter((row): row is RawRequestRow & { item: NonNullable<RawRequestRow["item"]> } =>
+      Boolean(row.item),
+    )
     .map((row) => {
       const tx = Array.isArray(row.transaction)
         ? (row.transaction[0] ?? null)
         : (row.transaction ?? null);
+      const rawNegs = negotiationsByRequest?.get(row.id) ?? [];
       return {
         ...row,
+        request_type: row.request_type ?? "STANDARD",
+        offered_price: row.offered_price ?? null,
+        current_offer_price: row.current_offer_price ?? null,
+        last_offer_by: row.last_offer_by ?? null,
+        negotiation_round: row.negotiation_round ?? 0,
+        agreed_price: row.agreed_price ?? null,
         item: {
           ...row.item,
+          allow_buyout: Boolean(row.item.allow_buyout),
+          buyout_reference_price: row.item.buyout_reference_price ?? null,
           images: [...(row.item.images ?? [])].sort((a, b) => a.sort_order - b.sort_order),
         },
         owner: profileMap.get(row.owner_id) ?? null,
         requester: profileMap.get(row.requester_id) ?? null,
         transaction: tx,
+        negotiations: rawNegs.map((n) => ({
+          ...n,
+          actor: profileMap.get(n.actor_id) ?? null,
+        })),
       };
     });
+}
+
+async function hydrateRequests(
+  supabase: SupabaseClient,
+  rows: RawRequestRow[],
+  negotiationsByRequest?: Map<string, OfferNegotiation[]>,
+): Promise<ItemRequestWithDetails[]> {
+  if (rows.length === 0) return [];
+  const extraActorIds = negotiationsByRequest
+    ? Array.from(negotiationsByRequest.values()).flatMap((list) => list.map((n) => n.actor_id))
+    : [];
+
+  const profileMap = await fetchPublicProfilesMap(supabase, [
+    ...rows.flatMap((r) => [r.owner_id, r.requester_id]),
+    ...extraActorIds,
+  ]);
+
+  return mapHydratedRequests(rows, profileMap, negotiationsByRequest);
 }
 
 export async function getUserRequests(
@@ -413,7 +587,7 @@ export async function getUserRequests(
     .select(
       `
       *,
-      item:items(id, title, sharing_method, condition, status, location_note, images:item_images(id, public_url, sort_order)),
+      item:items(id, title, sharing_method, condition, status, location_note, allow_buyout, buyout_reference_price, images:item_images(id, public_url, sort_order)),
       transaction:transactions(*)
     `,
     )
@@ -430,34 +604,54 @@ export async function getRequestById(
   request: ItemRequestWithDetails | null;
   counterpartyContact: CounterpartyContact | null;
 }> {
-  const { data } = await supabase
-    .from("item_requests")
-    .select(
-      `
-      *,
-      item:items(id, title, sharing_method, condition, status, location_note, images:item_images(id, public_url, sort_order)),
-      transaction:transactions(*)
-    `,
-    )
-    .eq("id", requestId)
-    .maybeSingle();
+  const [reqRes, negRes] = await Promise.all([
+    supabase
+      .from("item_requests")
+      .select(
+        `
+        *,
+        item:items(id, title, sharing_method, condition, status, location_note, allow_buyout, buyout_reference_price, images:item_images(id, public_url, sort_order)),
+        transaction:transactions(*)
+      `,
+      )
+      .eq("id", requestId)
+      .maybeSingle(),
+    supabase
+      .from("offer_negotiations")
+      .select("*")
+      .eq("request_id", requestId)
+      .order("created_at", { ascending: true }),
+  ]);
 
-  if (!data) {
+  if (!reqRes.data) {
     return { request: null, counterpartyContact: null };
   }
 
-  const hydrated = await hydrateRequests(supabase, [data as unknown as RawRequestRow]);
+  const rawRow = reqRes.data as unknown as RawRequestRow;
+  const rawNegs = (negRes.data as OfferNegotiation[] | null) ?? [];
+  const negMap = new Map<string, OfferNegotiation[]>([[requestId, rawNegs]]);
+
+  const shouldLoadContact = rawRow.status === "APPROVED" || rawRow.status === "COMPLETED";
+
+  const [profileMap, contactRes] = await Promise.all([
+    fetchPublicProfilesMap(supabase, [
+      rawRow.owner_id,
+      rawRow.requester_id,
+      ...rawNegs.map((n) => n.actor_id),
+    ]),
+    shouldLoadContact
+      ? supabase.rpc("get_request_counterparty_contact", { p_request_id: rawRow.id })
+      : Promise.resolve({ data: null }),
+  ]);
+
+  const hydrated = mapHydratedRequests([rawRow], profileMap, negMap);
   const request = hydrated[0] ?? null;
 
-  let counterpartyContact: CounterpartyContact | null = null;
-  if (request && (request.status === "APPROVED" || request.status === "COMPLETED")) {
-    const { data: contactRows } = await supabase.rpc("get_request_counterparty_contact", {
-      p_request_id: request.id,
-    });
-    if (Array.isArray(contactRows) && contactRows.length > 0) {
-      counterpartyContact = contactRows[0] as CounterpartyContact;
-    }
-  }
+  const contactRows = contactRes.data;
+  const counterpartyContact =
+    Array.isArray(contactRows) && contactRows.length > 0
+      ? (contactRows[0] as CounterpartyContact)
+      : null;
 
   return { request, counterpartyContact };
 }
@@ -466,7 +660,6 @@ export async function getNotifications(
   supabase: SupabaseClient,
   userId: string,
 ): Promise<{ notifications: NotificationItem[]; unreadCount: number }> {
-  // Check due borrowings idempotently when viewing notifications
   await supabase.rpc("check_due_borrowings");
 
   const { data } = await supabase
@@ -515,19 +708,34 @@ export async function getAdminOverviewData(supabase: SupabaseClient) {
     ]);
 
   const users = (usersRes.data as Profile[] | null) ?? [];
-  const items = await hydrateItems(supabase, (itemsRes.data as unknown as RawItemRow[]) ?? []);
+
+  const profileMap = new Map<string, PublicProfile>();
+  for (const u of users) {
+    profileMap.set(u.id, {
+      id: u.id,
+      full_name: u.full_name,
+      faculty: u.faculty,
+      study_program: u.study_program,
+      avatar_url: u.avatar_url,
+      bio: u.bio,
+      is_suspended: u.is_suspended,
+      created_at: u.created_at,
+    });
+  }
+
+  const items = mapHydratedItems((itemsRes.data as unknown as RawItemRow[]) ?? [], profileMap);
   const categories = (categoriesRes.data as Category[] | null) ?? [];
   const rawReports = (reportsRes.data as Array<Omit<ReportWithReporter, "reporter">> | null) ?? [];
-  const reporterMap = await fetchPublicProfilesMap(
-    supabase,
-    rawReports.map((r) => r.reporter_id),
-  );
   const reports: ReportWithReporter[] = rawReports.map((r) => ({
     ...r,
-    reporter: reporterMap.get(r.reporter_id) ?? null,
+    reporter: profileMap.get(r.reporter_id) ?? null,
   }));
 
-  const transactions = (transactionsRes.data as Pick<Transaction, "id" | "status" | "sharing_method" | "created_at">[] | null) ?? [];
+  const transactions =
+    (transactionsRes.data as Pick<
+      Transaction,
+      "id" | "status" | "sharing_method" | "created_at"
+    >[] | null) ?? [];
   const needs = (needsRes.data as Array<{ id: string; status: string }> | null) ?? [];
 
   return {

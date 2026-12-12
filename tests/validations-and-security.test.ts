@@ -2,12 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  formatRupiah,
   normalizeSupabaseError,
   slugifyCategory,
   getInitials,
 } from "@/lib/utils/format";
 import {
   categoryFormSchema,
+  counterBuyoutOfferSchema,
+  createBuyoutRequestSchema,
   createItemRequestSchema,
   itemFormSchema,
   loginSchema,
@@ -23,26 +26,37 @@ import {
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 
 describe("Authentication & Profile Validation", () => {
-  it("accepts a valid student registration payload", () => {
-    const res = registerSchema.safeParse({
+  it("accepts both UIN SGD student email and regular personal email on registration", () => {
+    const uinRes = registerSchema.safeParse({
       full_name: "Nadya Putri Ramadhani",
-      nim: "2301040021",
-      university_email: "nadya@student.kampus.ac.id",
-      faculty: "Fakultas Ilmu Komputer",
+      nim: "1227050021",
+      university_email: "1227050021@student.uinsgd.ac.id",
+      faculty: "Sains dan Teknologi",
       study_program: "Teknik Informatika",
       password: "Password123",
       confirm_password: "Password123",
     });
-    expect(res.success).toBe(true);
+    expect(uinRes.success).toBe(true);
+
+    const personalRes = registerSchema.safeParse({
+      full_name: "Nadya Putri Ramadhani",
+      nim: "1227050021",
+      university_email: "nadya.ramadhani@gmail.com",
+      faculty: "Sains dan Teknologi",
+      study_program: "Teknik Informatika",
+      password: "Password123",
+      confirm_password: "Password123",
+    });
+    expect(personalRes.success).toBe(true);
   });
 
   it("rejects mismatched confirmation password and weak password", () => {
     const weak = registerSchema.safeParse({
       full_name: "Budi Santoso",
-      nim: "2301040022",
-      university_email: "budi@student.kampus.ac.id",
-      faculty: "Teknik",
-      study_program: "Teknik Sipil",
+      nim: "1227050022",
+      university_email: "1227050022@student.uinsgd.ac.id",
+      faculty: "Sains dan Teknologi",
+      study_program: "Teknik Elektro",
       password: "onlyletters",
       confirm_password: "onlyletters",
     });
@@ -50,20 +64,27 @@ describe("Authentication & Profile Validation", () => {
 
     const mismatch = registerSchema.safeParse({
       full_name: "Budi Santoso",
-      nim: "2301040022",
-      university_email: "budi@student.kampus.ac.id",
-      faculty: "Teknik",
-      study_program: "Teknik Sipil",
+      nim: "1227050022",
+      university_email: "1227050022@student.uinsgd.ac.id",
+      faculty: "Sains dan Teknologi",
+      study_program: "Teknik Elektro",
       password: "Password123",
       confirm_password: "Password999",
     });
     expect(mismatch.success).toBe(false);
   });
 
-  it("validates login and profile consent update", () => {
+  it("validates login (student UIN & personal email) and profile consent update", () => {
     expect(
       loginSchema.safeParse({
-        university_email: "nadya@student.kampus.ac.id",
+        university_email: "1227050021@student.uinsgd.ac.id",
+        password: "Password123",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      loginSchema.safeParse({
+        university_email: "nadya.ramadhani@gmail.com",
         password: "Password123",
       }).success,
     ).toBe(true);
@@ -305,5 +326,102 @@ describe("Database Migrations & RLS Security Integrity", () => {
     expect(storageSql).toContain("5242880");
     expect(storageSql).toContain("item_images_storage_insert_own");
     expect(storageSql).toContain("avatars_storage_insert_own");
+  });
+
+  it("enforces buyout rules: allowed on BORROWING/EXCHANGE only, forbidden on DONATION", () => {
+    const allowedBorrow = itemFormSchema.safeParse({
+      title: "Kalkulator Scientific Casio",
+      description: "Kondisi mulus lengkap tutup, boleh dipinjam atau ditawar beli.",
+      category_id: VALID_UUID,
+      condition: "LIKE_NEW",
+      sharing_method: "BORROWING",
+      allow_buyout: true,
+      buyout_reference_price: 120000,
+      images: [],
+    });
+    expect(allowedBorrow.success).toBe(true);
+
+    const forbiddenDonation = itemFormSchema.safeParse({
+      title: "Buku Kalkulus Gratis",
+      description: "Buku kuliah gratis untuk mahasiswa tingkat awal.",
+      category_id: VALID_UUID,
+      condition: "GOOD",
+      sharing_method: "DONATION",
+      allow_buyout: true,
+      buyout_reference_price: 50000,
+      images: [],
+    });
+    expect(forbiddenDonation.success).toBe(false);
+
+    expect(
+      createBuyoutRequestSchema.safeParse({
+        item_id: VALID_UUID,
+        offered_price: 95000,
+        message: "Boleh saya beli di harga Rp95.000 untuk dipakai sampai lulus?",
+      }).success,
+    ).toBe(true);
+
+    expect(
+      createBuyoutRequestSchema.safeParse({
+        item_id: VALID_UUID,
+        offered_price: 500,
+        message: "Terlalu murah di bawah batas minimal.",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      counterBuyoutOfferSchema.safeParse({
+        request_id: VALID_UUID,
+        new_price: 115000,
+        note: "Naik sedikit ke Rp115.000 karena masih sangat baru.",
+      }).success,
+    ).toBe(true);
+
+    expect(formatRupiah(120000)).toContain("120.000");
+  });
+
+  it("enforces public browse RLS isolation and structured buyout negotiation migrations", () => {
+    const publicBrowseSql = fs.readFileSync(
+      path.join(migrationsDir, "202612120001_public_browse.sql"),
+      "utf8",
+    );
+    const buyoutSql = fs.readFileSync(
+      path.join(migrationsDir, "202612120002_buyout_negotiations.sql"),
+      "utf8",
+    );
+
+    expect(publicBrowseSql).toContain("items_select_public_available");
+    expect(publicBrowseSql).toContain("GRANT SELECT ON public.public_profiles TO anon");
+    expect(publicBrowseSql).not.toContain("ON public.profiles");
+
+    expect(buyoutSql).toContain("chk_items_buyout_not_donation");
+    expect(buyoutSql).toContain("ALTER TABLE public.offer_negotiations ENABLE ROW LEVEL SECURITY");
+    expect(buyoutSql).toContain("create_buyout_request");
+    expect(buyoutSql).toContain("counter_buyout_offer");
+    expect(buyoutSql).toContain("accept_buyout_offer");
+    expect(buyoutSql).toContain("negotiation_round >= 5");
+  });
+
+  it("replaces SECURITY DEFINER public_profiles view with an RLS-protected non-PII table", () => {
+    const fixSql = fs.readFileSync(
+      path.join(migrationsDir, "202612120003_fix_public_profiles_security.sql"),
+      "utf8",
+    );
+
+    expect(fixSql).toContain("DROP VIEW public.public_profiles");
+    expect(fixSql).toContain("CREATE TABLE IF NOT EXISTS public.public_profiles");
+    expect(fixSql).toContain("ALTER TABLE public.public_profiles ENABLE ROW LEVEL SECURITY");
+    expect(fixSql).toContain("REVOKE ALL ON public.public_profiles FROM anon, authenticated, public");
+    expect(fixSql).toContain("GRANT SELECT ON public.public_profiles TO anon, authenticated");
+    expect(fixSql).toContain("trg_profiles_sync_public");
+    expect(fixSql).toContain("ALTER FUNCTION public.set_updated_at() SET search_path = public");
+
+    const tableBlockMatch = fixSql.match(/CREATE TABLE IF NOT EXISTS public\.public_profiles \(([\s\S]*?)\);/);
+    expect(tableBlockMatch).not.toBeNull();
+    const tableCols = tableBlockMatch?.[1] ?? "";
+    expect(tableCols).not.toContain("nim");
+    expect(tableCols).not.toContain("university_email");
+    expect(tableCols).not.toContain("contact_whatsapp");
+    expect(tableCols).not.toContain("suspended_reason");
   });
 });

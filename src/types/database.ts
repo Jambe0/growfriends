@@ -1,5 +1,7 @@
 export type UserRole = "STUDENT" | "ADMIN";
 export type SharingMethod = "DONATION" | "BORROWING" | "EXCHANGE";
+export type RequestType = "STANDARD" | "BUYOUT";
+export type OfferNegotiationAction = "INITIAL_OFFER" | "COUNTER_OFFER" | "ACCEPTED" | "REJECTED";
 export type ItemCondition = "NEW" | "LIKE_NEW" | "GOOD" | "FAIR";
 export type ItemStatus = "AVAILABLE" | "PENDING" | "UNAVAILABLE";
 export type NeedStatus = "OPEN" | "FULFILLED" | "CLOSED";
@@ -16,6 +18,7 @@ export type NotificationType =
   | "ITEM_RETURNED"
   | "TRANSACTION_COMPLETED"
   | "NEED_RESPONSE"
+  | "OFFER_COUNTERED"
   | "SYSTEM";
 
 export interface Profile {
@@ -81,6 +84,8 @@ export interface Item {
   location_note: string | null;
   borrow_max_days: number | null;
   exchange_preference: string | null;
+  allow_buyout: boolean;
+  buyout_reference_price: number | null;
   is_removed: boolean;
   created_at: string;
   updated_at: string;
@@ -126,18 +131,36 @@ export interface NeedWithDetails extends Need {
   responses?: NeedResponseWithDetails[];
 }
 
+export interface OfferNegotiation {
+  id: string;
+  request_id: string;
+  actor_id: string;
+  round_number: number;
+  action: OfferNegotiationAction;
+  proposed_price: number;
+  note: string | null;
+  created_at: string;
+  actor?: PublicProfile | null;
+}
+
 export interface ItemRequest {
   id: string;
   item_id: string;
   requester_id: string;
   owner_id: string;
   sharing_method: SharingMethod;
+  request_type: RequestType;
   status: RequestStatus;
   message: string;
   borrow_start_date: string | null;
   borrow_end_date: string | null;
   exchange_item_title: string | null;
   exchange_item_description: string | null;
+  offered_price: number | null;
+  current_offer_price: number | null;
+  last_offer_by: string | null;
+  negotiation_round: number;
+  agreed_price: number | null;
   owner_note: string | null;
   handover_note: string | null;
   created_at: string;
@@ -151,6 +174,8 @@ export interface Transaction {
   owner_id: string;
   requester_id: string;
   sharing_method: SharingMethod;
+  is_buyout: boolean;
+  agreed_price: number | null;
   status: TransactionStatus;
   handover_location: string | null;
   handover_confirmed_by_owner: boolean;
@@ -165,12 +190,23 @@ export interface Transaction {
 }
 
 export interface ItemRequestWithDetails extends ItemRequest {
-  item: Pick<Item, "id" | "title" | "sharing_method" | "condition" | "status" | "location_note"> & {
+  item: Pick<
+    Item,
+    | "id"
+    | "title"
+    | "sharing_method"
+    | "condition"
+    | "status"
+    | "location_note"
+    | "allow_buyout"
+    | "buyout_reference_price"
+  > & {
     images?: Pick<ItemImage, "id" | "public_url" | "sort_order">[];
   };
   owner: PublicProfile | null;
   requester: PublicProfile | null;
   transaction: Transaction | null;
+  negotiations: OfferNegotiation[];
 }
 
 export interface CounterpartyContact {

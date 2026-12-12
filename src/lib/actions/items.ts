@@ -33,6 +33,11 @@ export async function createItemAction(rawInput: unknown): Promise<ActionResult<
     values.sharing_method === "BORROWING" && typeof values.borrow_max_days === "number"
       ? values.borrow_max_days
       : null;
+  const allowBuyout = values.sharing_method !== "DONATION" && Boolean(values.allow_buyout);
+  const buyoutReferencePrice =
+    allowBuyout && typeof values.buyout_reference_price === "number"
+      ? values.buyout_reference_price
+      : null;
 
   const { data: created, error: insertError } = await supabase
     .from("items")
@@ -47,6 +52,8 @@ export async function createItemAction(rawInput: unknown): Promise<ActionResult<
       location_note: values.location_note || null,
       borrow_max_days: borrowMaxDays,
       exchange_preference: values.sharing_method === "EXCHANGE" ? values.exchange_preference || null : null,
+      allow_buyout: allowBuyout,
+      buyout_reference_price: buyoutReferencePrice,
     })
     .select("id")
     .single();
@@ -76,6 +83,7 @@ export async function createItemAction(rawInput: unknown): Promise<ActionResult<
     }
   }
 
+  revalidatePath("/");
   revalidatePath("/home");
   revalidatePath("/explore");
   revalidatePath("/profile");
@@ -111,7 +119,6 @@ export async function updateItemAction(
     return { success: false, error: "Silakan masuk terlebih dahulu." };
   }
 
-  // Verify ownership on server before updating
   const { data: existing } = await supabase
     .from("items")
     .select("id, owner_id, status")
@@ -126,6 +133,11 @@ export async function updateItemAction(
   const borrowMaxDays =
     values.sharing_method === "BORROWING" && typeof values.borrow_max_days === "number"
       ? values.borrow_max_days
+      : null;
+  const allowBuyout = values.sharing_method !== "DONATION" && Boolean(values.allow_buyout);
+  const buyoutReferencePrice =
+    allowBuyout && typeof values.buyout_reference_price === "number"
+      ? values.buyout_reference_price
       : null;
 
   const nextStatus =
@@ -145,6 +157,8 @@ export async function updateItemAction(
       location_note: values.location_note || null,
       borrow_max_days: borrowMaxDays,
       exchange_preference: values.sharing_method === "EXCHANGE" ? values.exchange_preference || null : null,
+      allow_buyout: allowBuyout,
+      buyout_reference_price: buyoutReferencePrice,
     })
     .eq("id", itemId)
     .eq("owner_id", user.id);
@@ -156,7 +170,6 @@ export async function updateItemAction(
     };
   }
 
-  // Sync images: find removed storage paths so we also clean up Supabase Storage
   const { data: oldImages } = await supabase
     .from("item_images")
     .select("id, storage_path")
@@ -251,6 +264,7 @@ export async function deleteItemAction(itemId: string): Promise<ActionResult> {
     await supabase.storage.from("item-images").remove(pathsToRemove);
   }
 
+  revalidatePath("/");
   revalidatePath("/home");
   revalidatePath("/explore");
   revalidatePath("/profile");

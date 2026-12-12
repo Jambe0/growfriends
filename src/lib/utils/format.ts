@@ -78,8 +78,18 @@ export const NOTIFICATION_TYPE_LABELS: Record<NotificationType, string> = {
   ITEM_RETURNED: "Barang Kembali",
   TRANSACTION_COMPLETED: "Selesai",
   NEED_RESPONSE: "Bantuan Teman",
+  OFFER_COUNTERED: "Negosiasi Harga",
   SYSTEM: "Info",
 };
+
+export function formatRupiah(amount: number | null | undefined): string {
+  if (typeof amount !== "number" || Number.isNaN(amount)) return "-";
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
 
 export function formatDateID(value: string | Date | null | undefined): string {
   if (!value) return "-";
@@ -147,10 +157,10 @@ export function normalizeSupabaseError(error: unknown, fallback = "Terjadi kenda
         : fallback;
 
   if (message.includes("Invalid login credentials")) {
-    return "Email universitas atau kata sandi belum sesuai.";
+    return "Email atau kata sandi belum sesuai.";
   }
   if (message.includes("Email not confirmed")) {
-    return "Email belum diverifikasi. Cek kotak masuk email kampusmu.";
+    return "Email belum diverifikasi. Cek kotak masuk emailmu.";
   }
   if (message.includes("User already registered")) {
     return "Email ini sudah terdaftar. Silakan langsung masuk.";

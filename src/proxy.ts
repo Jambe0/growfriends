@@ -4,13 +4,13 @@ import { getSupabaseConfig } from "@/lib/supabase/config";
 
 const PROTECTED_PREFIXES = [
   "/home",
-  "/explore",
   "/items",
   "/needs",
   "/activity",
   "/requests",
   "/notifications",
   "/profile",
+  "/settings",
   "/admin",
 ];
 
@@ -31,7 +31,20 @@ function isAuthPath(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   const config = getSupabaseConfig();
   if (!config) {
-    // Allow app to render setup guidance gracefully when environment variables are not configured yet
+    return NextResponse.next({ request });
+  }
+
+  const { pathname, search } = request.nextUrl;
+  const allCookies = request.cookies.getAll();
+  const hasSupabaseAuthCookie = allCookies.some((c) => c.name.startsWith("sb-"));
+
+  if (!hasSupabaseAuthCookie) {
+    if (isProtectedPath(pathname)) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.searchParams.set("next", `${pathname}${search}`);
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.next({ request });
   }
 
@@ -54,11 +67,9 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // Do not run code between createServerClient and supabase.auth.getClaims()
+  // Must run immediately after createServerClient so Supabase SSR can sync session cookies.
   const { data, error } = await supabase.auth.getClaims();
   const hasValidSession = Boolean(!error && data?.claims?.sub);
-
-  const { pathname, search } = request.nextUrl;
 
   if (isProtectedPath(pathname) && !hasValidSession) {
     const loginUrl = request.nextUrl.clone();
@@ -69,7 +80,7 @@ export async function proxy(request: NextRequest) {
 
   if (isAuthPath(pathname) && hasValidSession) {
     const homeUrl = request.nextUrl.clone();
-    homeUrl.pathname = "/home";
+    homeUrl.pathname = "/";
     homeUrl.search = "";
     return NextResponse.redirect(homeUrl);
   }

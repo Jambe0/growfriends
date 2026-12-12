@@ -121,7 +121,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Edit Profil</CardTitle>
+        <CardTitle>Identitas & Privasi Kontak</CardTitle>
       </CardHeader>
       <CardContent className="space-y-5">
         {feedback ? (
@@ -199,7 +199,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="prof-email">Email Universitas</Label>
+            <Label htmlFor="prof-email">Email Akun</Label>
             <Input id="prof-email" value={profile.university_email} disabled />
           </div>
 
@@ -272,7 +272,7 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
 
           <div className="flex justify-end pt-1">
             <Button type="submit" disabled={isPending}>
-              {isPending ? "Menyimpan..." : "Simpan Profil"}
+              {isPending ? "Menyimpan..." : "Simpan Perubahan"}
             </Button>
           </div>
         </form>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export function useRealtimeUnreadCount(userId: string | null, initialCount: number) {
@@ -8,6 +8,11 @@ export function useRealtimeUnreadCount(userId: string | null, initialCount: numb
     base: number;
     value: number;
   } | null>(null);
+
+  const initialCountRef = useRef(initialCount);
+  useEffect(() => {
+    initialCountRef.current = initialCount;
+  }, [initialCount]);
 
   const unreadCount =
     realtimeDelta && realtimeDelta.base === initialCount
@@ -30,9 +35,10 @@ export function useRealtimeUnreadCount(userId: string | null, initialCount: numb
           filter: `user_id=eq.${userId}`,
         },
         () => {
+          const base = initialCountRef.current;
           setRealtimeDelta((prev) => ({
-            base: initialCount,
-            value: (prev && prev.base === initialCount ? prev.value : initialCount) + 1,
+            base,
+            value: (prev && prev.base === base ? prev.value : base) + 1,
           }));
         },
       )
@@ -51,7 +57,7 @@ export function useRealtimeUnreadCount(userId: string | null, initialCount: numb
             .eq("user_id", userId)
             .eq("is_read", false);
           if (typeof count === "number") {
-            setRealtimeDelta({ base: initialCount, value: count });
+            setRealtimeDelta({ base: initialCountRef.current, value: count });
           }
         },
       )
@@ -60,7 +66,7 @@ export function useRealtimeUnreadCount(userId: string | null, initialCount: numb
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [userId, initialCount]);
+  }, [userId]);
 
   return unreadCount;
 }

@@ -11,21 +11,31 @@ import {
   Package,
   Phone,
   Repeat2,
+  Tag,
 } from "lucide-react";
 import { RequestWorkflowActions } from "@/components/requests/request-workflow-actions";
 import { ReportDialog } from "@/components/shared/report-dialog";
 import { RequestStatusBadge, SharingMethodBadge } from "@/components/shared/status-badges";
 import { UserAvatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { getRequestById } from "@/lib/data/queries";
 import { requireAuthenticatedContext } from "@/lib/supabase/server";
 import {
   formatDateID,
   formatDateTimeID,
+  formatRupiah,
   TRANSACTION_STATUS_LABELS,
 } from "@/lib/utils/format";
 
 export const metadata: Metadata = {
   title: "Detail Permintaan",
+};
+
+const NEGOTIATION_ACTION_LABELS = {
+  INITIAL_OFFER: "Tawaran Awal",
+  COUNTER_OFFER: "Harga Balasan",
+  ACCEPTED: "Harga Disepakati",
+  REJECTED: "Penawaran Ditolak",
 };
 
 export default async function RequestDetailsPage({
@@ -47,37 +57,53 @@ export default async function RequestDetailsPage({
     notFound();
   }
 
+  const isBuyout = request.request_type === "BUYOUT";
   const counterparty = isOwner ? request.requester : request.owner;
   const tx = request.transaction;
   const cover = request.item.images?.[0];
 
-  const steps = [
-    { num: 1, label: "Pengajuan dikirim", done: true },
-    {
-      num: 2,
-      label: "Disetujui pemilik",
-      done: request.status === "APPROVED" || request.status === "COMPLETED",
-    },
-    {
-      num: 3,
-      label: "Serah terima dua pihak",
-      done: Boolean(tx?.handover_confirmed_by_owner && tx?.handover_confirmed_by_requester),
-    },
-    ...(request.sharing_method === "BORROWING"
-      ? [
-          {
-            num: 4,
-            label: "Peminjam tandai kembali",
-            done: Boolean(tx?.return_confirmed_by_borrower),
-          },
-          {
-            num: 5,
-            label: "Pemilik konfirmasi kembali",
-            done: Boolean(tx?.return_confirmed_by_owner),
-          },
-        ]
-      : [{ num: 4, label: "Transaksi selesai", done: request.status === "COMPLETED" }]),
-  ];
+  const steps = isBuyout
+    ? [
+        { num: 1, label: "Penawaran dikirim", done: true },
+        {
+          num: 2,
+          label: "Harga disepakati",
+          done: request.status === "APPROVED" || request.status === "COMPLETED",
+        },
+        {
+          num: 3,
+          label: "Serah terima dua pihak",
+          done: Boolean(tx?.handover_confirmed_by_owner && tx?.handover_confirmed_by_requester),
+        },
+        { num: 4, label: "Pembelian selesai", done: request.status === "COMPLETED" },
+      ]
+    : [
+        { num: 1, label: "Pengajuan dikirim", done: true },
+        {
+          num: 2,
+          label: "Disetujui pemilik",
+          done: request.status === "APPROVED" || request.status === "COMPLETED",
+        },
+        {
+          num: 3,
+          label: "Serah terima dua pihak",
+          done: Boolean(tx?.handover_confirmed_by_owner && tx?.handover_confirmed_by_requester),
+        },
+        ...(request.sharing_method === "BORROWING"
+          ? [
+              {
+                num: 4,
+                label: "Peminjam tandai kembali",
+                done: Boolean(tx?.return_confirmed_by_borrower),
+              },
+              {
+                num: 5,
+                label: "Pemilik konfirmasi kembali",
+                done: Boolean(tx?.return_confirmed_by_owner),
+              },
+            ]
+          : [{ num: 4, label: "Transaksi selesai", done: request.status === "COMPLETED" }]),
+      ];
 
   return (
     <div className="space-y-6">
@@ -103,7 +129,14 @@ export default async function RequestDetailsPage({
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E6ECE7] bg-[#FAFBF8] px-5 py-4">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <SharingMethodBadge method={request.sharing_method} />
+              {isBuyout ? (
+                <Badge variant="warning">
+                  <Tag className="h-3 w-3" aria-hidden="true" />
+                  Tawar Beli
+                </Badge>
+              ) : (
+                <SharingMethodBadge method={request.sharing_method} />
+              )}
               <RequestStatusBadge status={request.status} />
               {tx ? (
                 <span className="rounded-md border border-[#D9E2DB] bg-white px-2 py-0.5 text-xs font-medium text-[#3B4C42]">
@@ -118,7 +151,11 @@ export default async function RequestDetailsPage({
           <span className="text-xs text-[#4E6156]">{formatDateTimeID(request.created_at)}</span>
         </div>
 
-        <div className="grid grid-cols-2 divide-x divide-y divide-[#E6ECE7] sm:grid-cols-4 sm:divide-y-0 lg:grid-cols-5">
+        <div
+          className={`grid grid-cols-2 divide-x divide-y divide-[#E6ECE7] sm:divide-y-0 ${
+            steps.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"
+          }`}
+        >
           {steps.map((step) => (
             <div
               key={step.num}
@@ -182,6 +219,33 @@ export default async function RequestDetailsPage({
             </div>
 
             <div className="space-y-4 p-5 text-sm">
+              {isBuyout ? (
+                <div className="grid gap-3 rounded-lg border border-[#EBCDB6] bg-[#FDF4EC] p-4 sm:grid-cols-3">
+                  <div>
+                    <p className="text-xs text-[#7D360A]">Tawaran Awal</p>
+                    <p className="mt-0.5 font-bold text-[#1E2E25]">
+                      {formatRupiah(request.offered_price)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#7D360A]">
+                      {request.agreed_price ? "Harga Disepakati" : "Harga Aktif Saat Ini"}
+                    </p>
+                    <p className="mt-0.5 font-bold text-[#2B6244]">
+                      {formatRupiah(request.agreed_price ?? request.current_offer_price)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-[#7D360A]">Patokan Pemilik</p>
+                    <p className="mt-0.5 font-semibold text-[#1E2E25]">
+                      {request.item.buyout_reference_price
+                        ? formatRupiah(request.item.buyout_reference_price)
+                        : "Fleksibel"}
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
               <div>
                 <p className="text-xs font-semibold text-[#4E6156]">Pesan Pemohon</p>
                 <p className="mt-1.5 whitespace-pre-line rounded-lg border border-[#E6ECE7] bg-[#FAFBF8] p-3.5 text-[#1E2E25]">
@@ -189,7 +253,7 @@ export default async function RequestDetailsPage({
                 </p>
               </div>
 
-              {request.sharing_method === "BORROWING" ? (
+              {!isBuyout && request.sharing_method === "BORROWING" ? (
                 <div className="rounded-lg border border-[#BDD0E8] bg-[#ECF3FB]/60 p-4">
                   <p className="flex items-center gap-2 text-xs font-bold text-[#1A436B]">
                     <Calendar className="h-4 w-4" aria-hidden="true" />
@@ -212,7 +276,7 @@ export default async function RequestDetailsPage({
                 </div>
               ) : null}
 
-              {request.sharing_method === "EXCHANGE" ? (
+              {!isBuyout && request.sharing_method === "EXCHANGE" ? (
                 <div className="rounded-lg border border-[#EBCDB6] bg-[#FDF4EC] p-4">
                   <p className="flex items-center gap-2 text-xs font-bold text-[#7D360A]">
                     <Repeat2 className="h-4 w-4" aria-hidden="true" />
@@ -242,6 +306,53 @@ export default async function RequestDetailsPage({
               ) : null}
             </div>
           </div>
+
+          {isBuyout && request.negotiations.length > 0 ? (
+            <div className="overflow-hidden rounded-xl border border-[#D9E2DB] bg-white">
+              <div className="border-b border-[#E6ECE7] bg-[#FAFBF8] px-5 py-3.5">
+                <h2 className="text-sm font-bold text-[#1E2E25]">Riwayat Negosiasi Harga</h2>
+              </div>
+              <ol className="divide-y divide-[#E6ECE7]">
+                {request.negotiations.map((entry) => {
+                  const actorIsOwner = entry.actor_id === request.owner_id;
+                  return (
+                    <li key={entry.id} className="p-4 sm:px-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge
+                            variant={
+                              entry.action === "ACCEPTED"
+                                ? "default"
+                                : entry.action === "REJECTED"
+                                  ? "destructive"
+                                  : "warning"
+                            }
+                          >
+                            {NEGOTIATION_ACTION_LABELS[entry.action]}
+                          </Badge>
+                          <span className="text-xs font-semibold text-[#1E2E25]">
+                            {entry.actor?.full_name ?? (actorIsOwner ? "Pemilik" : "Pemohon")} (
+                            {actorIsOwner ? "Pemilik" : "Pemohon"})
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-[#1E2E25]">
+                          {formatRupiah(entry.proposed_price)}
+                        </span>
+                      </div>
+                      {entry.note ? (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#4E6156]">
+                          {entry.note}
+                        </p>
+                      ) : null}
+                      <p className="mt-1 text-[11px] text-[#6E7E74]">
+                        {formatDateTimeID(entry.created_at)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ) : null}
         </div>
 
         <div className="space-y-5 lg:col-span-5">

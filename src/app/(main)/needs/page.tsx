@@ -6,7 +6,7 @@ import { NeedsFilters } from "@/components/needs/needs-filters";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { getCategories, getNeeds, getUserItems } from "@/lib/data/queries";
+import { getCategories, getNeeds, getUserAvailableItemOptions } from "@/lib/data/queries";
 import { requireAuthenticatedContext } from "@/lib/supabase/server";
 import type { SharingMethod } from "@/types/database";
 
@@ -35,13 +35,11 @@ export default async function NeedsBoardPage({
     : "") as SharingMethod | "";
   const status = params.status ?? "";
 
-  const [categories, needsRes, myItems] = await Promise.all([
+  const [categories, needsRes, myAvailableItems] = await Promise.all([
     getCategories(supabase),
     getNeeds(supabase, { q, category, method, status }),
-    getUserItems(supabase, user.id),
+    getUserAvailableItemOptions(supabase, user.id),
   ]);
-
-  const myAvailableItems = myItems.filter((item) => item.status === "AVAILABLE");
 
   return (
     <div className="space-y-6">

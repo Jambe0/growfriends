@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Activity, ArrowDownLeft, ArrowUpRight, Package } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowUpRight, Package, Tag } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { RequestStatusBadge, SharingMethodBadge } from "@/components/shared/status-badges";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatDateID } from "@/lib/utils/format";
+import { formatDateID, formatRupiah } from "@/lib/utils/format";
 import type { ItemRequestWithDetails } from "@/types/database";
 
 interface ActivityListProps {
@@ -60,7 +61,14 @@ function RequestRow({
                 </>
               )}
             </span>
-            <SharingMethodBadge method={req.sharing_method} />
+            {req.request_type === "BUYOUT" ? (
+              <Badge variant="warning">
+                <Tag className="h-3 w-3" aria-hidden="true" />
+                Tawar Beli · {formatRupiah(req.agreed_price ?? req.current_offer_price)}
+              </Badge>
+            ) : (
+              <SharingMethodBadge method={req.sharing_method} />
+            )}
             <RequestStatusBadge status={req.status} />
           </div>
 

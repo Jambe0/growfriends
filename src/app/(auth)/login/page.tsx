@@ -18,6 +18,9 @@ export default async function LoginPage({
     initialNotice = "Profil akun belum siap. Silakan hubungi administrator atau daftar kembali.";
   } else if (params.setup === "missing") {
     initialNotice = "Hubungkan Supabase di .env.local untuk mengaktifkan fitur masuk dan halaman terlindungi.";
+  } else if (params.next) {
+    initialNotice =
+      "Masuk atau daftar akun mahasiswa terlebih dahulu untuk melihat detail barang dan melanjutkan aktivitas.";
   }
 
   return <LoginForm nextPath={params.next} initialNotice={initialNotice} />;

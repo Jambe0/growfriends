@@ -6,7 +6,7 @@ import { Activity, Compass, HandHelping, Home, PlusCircle } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 
 const MOBILE_TABS = [
-  { href: "/home", label: "Beranda", icon: Home },
+  { href: "/", label: "Beranda", icon: Home },
   { href: "/explore", label: "Katalog", icon: Compass },
   { href: "/items/create", label: "Pasang", icon: PlusCircle },
   { href: "/needs", label: "Kebutuhan", icon: HandHelping },
@@ -24,7 +24,10 @@ export function MobileBottomNav() {
       <div className="grid grid-cols-5">
         {MOBILE_TABS.map((tab) => {
           const Icon = tab.icon;
-          const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+          const active =
+            tab.href === "/"
+              ? pathname === "/" || pathname === "/home"
+              : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
             <Link
               key={tab.href}

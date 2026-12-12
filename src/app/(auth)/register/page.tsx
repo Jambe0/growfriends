@@ -5,6 +5,11 @@ export const metadata: Metadata = {
   title: "Daftar Akun Mahasiswa",
 };
 
-export default function RegisterPage() {
-  return <RegisterForm />;
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string }>;
+}) {
+  const params = await searchParams;
+  return <RegisterForm nextPath={params.next} />;
 }

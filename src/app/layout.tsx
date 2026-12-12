@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, DM_Sans } from "next/font/google";
+import { NavigationProgress } from "@/components/layout/navigation-progress";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -39,6 +41,9 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${dmSans.variable} ${bricolage.variable}`}>
       <body className="min-h-screen bg-[#F7F8F5] text-[#1E2E25] antialiased selection:bg-[#DCEAE0] selection:text-[#1E2E25]">
+        <Suspense fallback={null}>
+          <NavigationProgress />
+        </Suspense>
         {children}
       </body>
     </html>

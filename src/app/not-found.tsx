@@ -14,7 +14,7 @@ export default function NotFound() {
       </p>
       <div className="mt-6 flex justify-center">
         <Button asChild size="sm">
-          <Link href="/home">Kembali ke Beranda</Link>
+          <Link href="/">Kembali ke Beranda</Link>
         </Button>
       </div>
     </div>

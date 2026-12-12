@@ -34,12 +34,12 @@ export async function registerAction(rawInput: unknown): Promise<ActionResult<{ 
 
   const { full_name, nim, university_email, faculty, study_program, password } = parsed.data;
 
-  // Always let the database trigger assign role='STUDENT'; never pass privileged role from client
+  // Role is assigned by DB trigger, not from client metadata.
   const { data, error } = await supabase.auth.signUp({
     email: university_email,
     password,
     options: {
-      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/home`,
+      emailRedirectTo: `${getSiteUrl()}/auth/callback?next=/`,
       data: {
         full_name,
         nim,
@@ -61,7 +61,7 @@ export async function registerAction(rawInput: unknown): Promise<ActionResult<{ 
   return {
     success: true,
     message: needsEmailVerification
-      ? "Akun berhasil dibuat. Periksa kotak masuk email universitas Anda untuk verifikasi sebelum masuk."
+      ? "Akun berhasil dibuat. Periksa kotak masuk email Anda untuk verifikasi sebelum masuk."
       : "Akun berhasil dibuat. Mengarahkan ke beranda GrowFriends...",
     data: { needsEmailVerification },
   };
@@ -72,7 +72,7 @@ export async function loginAction(rawInput: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return {
       success: false,
-      error: "Masukkan email universitas dan kata sandi dengan benar.",
+      error: "Masukkan email dan kata sandi dengan benar.",
       fieldErrors: parsed.error.flatten().fieldErrors,
     };
   }
@@ -115,7 +115,7 @@ export async function forgotPasswordAction(rawInput: unknown): Promise<ActionRes
   if (!parsed.success) {
     return {
       success: false,
-      error: "Masukkan email universitas yang valid.",
+      error: "Masukkan alamat email yang valid.",
       fieldErrors: parsed.error.flatten().fieldErrors,
     };
   }
@@ -231,8 +231,9 @@ export async function updateProfileAction(rawInput: unknown): Promise<ActionResu
   }
 
   revalidatePath("/profile");
-  revalidatePath("/home");
-  return { success: true, message: "Profil berhasil diperbarui." };
+  revalidatePath("/settings");
+  revalidatePath("/");
+  return { success: true, message: "Pengaturan akun berhasil diperbarui." };
 }
 
 export async function updateAvatarAction(avatarUrl: string | null): Promise<ActionResult> {
@@ -261,6 +262,7 @@ export async function updateAvatarAction(avatarUrl: string | null): Promise<Acti
   }
 
   revalidatePath("/profile");
-  revalidatePath("/home");
+  revalidatePath("/settings");
+  revalidatePath("/");
   return { success: true, message: avatarUrl ? "Foto profil berhasil diperbarui." : "Foto profil dihapus." };
 }

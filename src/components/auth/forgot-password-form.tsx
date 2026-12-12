@@ -44,7 +44,7 @@ export function ForgotPasswordForm() {
       <div>
         <h1 className="text-2xl font-bold text-[#1E2E25]">Lupa Kata Sandi</h1>
         <p className="mt-1 text-sm text-[#4E6156]">
-          Masukkan email universitas untuk menerima tautan pemulihan.
+          Masukkan email akun Anda untuk menerima tautan pemulihan.
         </p>
       </div>
 
@@ -56,14 +56,18 @@ export function ForgotPasswordForm() {
         ) : null}
 
         <div className="space-y-1.5">
-          <Label htmlFor="forgot-email">Email Universitas</Label>
+          <Label htmlFor="forgot-email">Email</Label>
           <Input
             id="forgot-email"
             type="email"
             autoComplete="email"
-            placeholder="nama@student.kampus.ac.id"
+            placeholder="NIM@student.uinsgd.ac.id"
+            aria-describedby="forgot-email-hint"
             {...register("university_email")}
           />
+          <p id="forgot-email-hint" className="text-xs text-[#4E6156]">
+            Gunakan email student UIN (NIM@student.uinsgd.ac.id) atau email biasa yang terdaftar.
+          </p>
           {errors.university_email ? (
             <p className="text-xs font-medium text-[#A62218]">
               {errors.university_email.message}

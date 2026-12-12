@@ -112,7 +112,6 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Parameter penghapusan tidak valid." }, { status: 400 });
   }
 
-  // Enforce ownership server-side in addition to Storage RLS
   if (!storagePath.startsWith(`${user.id}/`)) {
     return NextResponse.json(
       { error: "Anda hanya dapat menghapus gambar yang Anda unggah sendiri." },

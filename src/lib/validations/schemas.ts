@@ -33,7 +33,7 @@ export const registerSchema = z
       .string()
       .trim()
       .toLowerCase()
-      .email("Masukkan alamat email universitas yang valid."),
+      .email("Masukkan alamat email yang valid."),
     faculty: z
       .string()
       .trim()
@@ -62,7 +62,7 @@ export const loginSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .email("Masukkan alamat email universitas yang valid."),
+    .email("Masukkan alamat email yang valid."),
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
 
@@ -71,7 +71,7 @@ export const forgotPasswordSchema = z.object({
     .string()
     .trim()
     .toLowerCase()
-    .email("Masukkan alamat email universitas yang valid."),
+    .email("Masukkan alamat email yang valid."),
 });
 
 export const resetPasswordSchema = z
@@ -162,10 +162,60 @@ export const itemFormSchema = z
       .max(300, "Preferensi tukar maksimal 300 karakter.")
       .optional()
       .or(z.literal("")),
+    allow_buyout: z.boolean().default(false),
+    buyout_reference_price: z
+      .union([
+        z.coerce
+          .number()
+          .int("Nominal harus berupa bilangan bulat.")
+          .min(1000, "Harga patokan minimal Rp1.000.")
+          .max(50000000, "Harga patokan maksimal Rp50.000.000."),
+        z.literal(""),
+        z.null(),
+      ])
+      .optional(),
     images: z
       .array(uploadedImageSchema)
       .max(5, "Maksimal 5 foto untuk setiap barang."),
+  })
+  .superRefine((data, ctx) => {
+    if (data.sharing_method === "DONATION" && data.allow_buyout) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["allow_buyout"],
+        message: "Barang donasi bersifat gratis dan tidak dapat membuka opsi tawar beli.",
+      });
+    }
   });
+
+export const createBuyoutRequestSchema = z.object({
+  item_id: z.string().uuid("Barang tidak valid."),
+  offered_price: z.coerce
+    .number()
+    .int("Nominal penawaran harus berupa angka bulat.")
+    .min(1000, "Penawaran minimal Rp1.000.")
+    .max(50000000, "Penawaran maksimal Rp50.000.000."),
+  message: z
+    .string()
+    .trim()
+    .min(5, "Tuliskan pesan singkat untuk pemilik barang (minimal 5 karakter).")
+    .max(1500, "Pesan maksimal 1500 karakter."),
+});
+
+export const counterBuyoutOfferSchema = z.object({
+  request_id: z.string().uuid("Permintaan tidak valid."),
+  new_price: z.coerce
+    .number()
+    .int("Nominal harga harus berupa angka bulat.")
+    .min(1000, "Nominal minimal Rp1.000.")
+    .max(50000000, "Nominal maksimal Rp50.000.000."),
+  note: z
+    .string()
+    .trim()
+    .max(500, "Catatan maksimal 500 karakter.")
+    .optional()
+    .or(z.literal("")),
+});
 
 export const needFormSchema = z.object({
   title: z

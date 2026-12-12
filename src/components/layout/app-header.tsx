@@ -1,17 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Activity,
   Bell,
+  ChevronDown,
   Compass,
   HandHelping,
   Home,
   LogOut,
   Menu,
   Plus,
+  Settings,
   ShieldCheck,
   User,
   X,
@@ -19,6 +21,15 @@ import {
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { UserAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useRealtimeUnreadCount } from "@/hooks/use-realtime-notifications";
 import { logoutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils/cn";
@@ -30,7 +41,7 @@ interface AppHeaderProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/home", label: "Beranda", icon: Home },
+  { href: "/", label: "Beranda", icon: Home },
   { href: "/explore", label: "Katalog", icon: Compass },
   { href: "/needs", label: "Kebutuhan", icon: HandHelping },
   { href: "/activity", label: "Aktivitas", icon: Activity },
@@ -39,6 +50,7 @@ const NAV_ITEMS = [
 export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isLoggingOut, startLogout] = useTransition();
   const unreadCount = useRealtimeUnreadCount(profile.id, initialUnreadCount);
 
   useEffect(() => {
@@ -52,14 +64,23 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
   }, []);
 
   function isActive(href: string) {
+    if (href === "/") return pathname === "/" || pathname === "/home";
     return pathname === href || pathname.startsWith(`${href}/`);
+  }
+
+  const accountMenuActive = isActive("/profile") || isActive("/settings");
+
+  function handleLogout() {
+    startLogout(async () => {
+      await logoutAction();
+    });
   }
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#D4DDD6] bg-[#F4F6F2]">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex h-full items-center gap-6">
-          <BrandLogo href="/home" size="md" />
+          <BrandLogo href="/" size="md" />
           <nav aria-label="Navigasi utama" className="hidden h-full items-stretch gap-1 md:flex">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -100,7 +121,7 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button asChild size="sm" className="hidden sm:inline-flex">
+          <Button asChild size="sm" className="hidden min-h-10 sm:inline-flex">
             <Link href="/items/create">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Pasang Barang
@@ -113,7 +134,7 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
               unreadCount > 0 ? `Notifikasi, ${unreadCount} belum dibaca` : "Notifikasi"
             }
             className={cn(
-              "relative inline-flex h-10 w-10 items-center justify-center rounded-lg border transition-colors",
+              "relative inline-flex h-11 w-11 items-center justify-center rounded-lg border transition-colors",
               isActive("/notifications")
                 ? "border-[#23533A] bg-[#E6EFE8] text-[#1B412D]"
                 : "border-[#D4DDD6] bg-white text-[#4A5D52] hover:border-[#1B2A21] hover:text-[#1B2A21]",
@@ -127,39 +148,95 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
             ) : null}
           </Link>
 
-          <Link
-            href="/profile"
-            aria-label={`Profil ${profile.full_name}`}
-            className={cn(
-              "hidden items-center gap-2 rounded-lg border px-2.5 py-1 transition-colors md:inline-flex",
-              isActive("/profile")
-                ? "border-[#2B6244] bg-[#E6F0E8]"
-                : "border-[#D9E2DB] bg-white hover:border-[#1E2E25]",
-            )}
-          >
-            <UserAvatar name={profile.full_name} src={profile.avatar_url} size="sm" />
-            <div className="max-w-[116px] text-left">
-              <p className="truncate text-xs font-bold text-[#1E2E25]">
-                {profile.full_name.split(" ")[0]}
-              </p>
-              <p className="truncate text-[11px] text-[#4E6156]">
-                {profile.study_program}
-              </p>
-            </div>
-          </Link>
+          <div className="hidden md:block">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={`Menu akun ${profile.full_name}`}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-2 rounded-lg border px-2.5 py-1 text-left transition-colors",
+                    accountMenuActive
+                      ? "border-[#2B6244] bg-[#E6F0E8]"
+                      : "border-[#D9E2DB] bg-white hover:border-[#1E2E25]",
+                  )}
+                >
+                  <UserAvatar name={profile.full_name} src={profile.avatar_url} size="sm" />
+                  <div className="max-w-[112px]">
+                    <p className="truncate text-xs font-bold text-[#1E2E25]">
+                      {profile.full_name.split(" ")[0]}
+                    </p>
+                    <p className="truncate text-[11px] text-[#4E6156]">
+                      {profile.study_program}
+                    </p>
+                  </div>
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#4E6156]" aria-hidden="true" />
+                </button>
+              </DropdownMenuTrigger>
 
-          <form action={logoutAction} className="hidden md:block">
-            <Button
-              type="submit"
-              variant="ghost"
-              size="icon"
-              aria-label="Keluar dari akun"
-              title="Keluar"
-              className="h-10 w-10"
-            >
-              <LogOut className="h-4 w-4 text-[#4A5D52]" aria-hidden="true" />
-            </Button>
-          </form>
+              <DropdownMenuContent className="w-64" align="end">
+                <DropdownMenuLabel>
+                  <p className="truncate text-sm font-bold text-[#1E2E25]">{profile.full_name}</p>
+                  <p className="truncate text-xs font-normal text-[#4E6156]">
+                    {profile.university_email}
+                  </p>
+                </DropdownMenuLabel>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    asChild
+                    className={cn(
+                      isActive("/profile") && "bg-[#E6EFE8]/80 font-semibold text-[#1B412D]",
+                    )}
+                  >
+                    <Link href="/profile">
+                      <User className="h-4 w-4 text-[#4E6156]" aria-hidden="true" />
+                      Profil Saya
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem
+                    asChild
+                    className={cn(
+                      isActive("/settings") && "bg-[#E6EFE8]/80 font-semibold text-[#1B412D]",
+                    )}
+                  >
+                    <Link href="/settings">
+                      <Settings className="h-4 w-4 text-[#4E6156]" aria-hidden="true" />
+                      Pengaturan
+                    </Link>
+                  </DropdownMenuItem>
+
+                  {profile.role === "ADMIN" ? (
+                    <DropdownMenuItem
+                      asChild
+                      className={cn(
+                        isActive("/admin") && "bg-[#E6EFE8]/80 font-semibold text-[#1B412D]",
+                      )}
+                    >
+                      <Link href="/admin">
+                        <ShieldCheck className="h-4 w-4 text-[#4E6156]" aria-hidden="true" />
+                        Moderasi Admin
+                      </Link>
+                    </DropdownMenuItem>
+                  ) : null}
+                </DropdownMenuGroup>
+
+                <DropdownMenuSeparator />
+
+                <DropdownMenuItem
+                  disabled={isLoggingOut}
+                  onSelect={handleLogout}
+                  className="text-[#A62218] focus:bg-[#FEF2F1] focus:text-[#A62218]"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  {isLoggingOut ? "Keluar..." : "Keluar"}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
 
           <button
             type="button"
@@ -232,7 +309,7 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
               )}
             >
               <User className="h-4 w-4" aria-hidden="true" />
-              Profil & Privasi
+              Profil Saya
             </Link>
             {profile.role === "ADMIN" ? (
               <Link
@@ -249,15 +326,30 @@ export function AppHeader({ profile, initialUnreadCount }: AppHeaderProps) {
                 Moderasi Admin
               </Link>
             ) : null}
-            <form action={logoutAction} className="mt-2 border-t border-[#D4DDD6] pt-2">
-              <button
-                type="submit"
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3.5 text-left text-sm font-semibold text-[#A62218] hover:bg-[#FEF2F1]"
+            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[#D4DDD6] pt-3">
+              <Link
+                href="/settings"
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  "flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold transition-colors",
+                  isActive("/settings")
+                    ? "border-[#23533A] bg-[#E6EFE8] text-[#1B412D]"
+                    : "border-[#D4DDD6] bg-[#FAFBF8] text-[#1B2A21] hover:bg-[#F4F6F2]",
+                )}
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                Keluar Akun
-              </button>
-            </form>
+                <Settings className="h-4 w-4" aria-hidden="true" />
+                Pengaturan
+              </Link>
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#F0C8C5] bg-[#FEF2F1] px-3 text-sm font-semibold text-[#A62218] hover:bg-[#FDE4E2]"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Keluar
+                </button>
+              </form>
+            </div>
           </nav>
         </div>
       ) : null}

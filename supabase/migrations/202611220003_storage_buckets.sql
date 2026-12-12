@@ -1,5 +1,4 @@
--- GrowFriends Supabase Storage Buckets & Separate RLS Policies
--- Buckets: item-images, avatars (JPEG, PNG, WebP up to 5 MB)
+-- Storage buckets (5 MB limit, JPEG/PNG/WebP)
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 VALUES
@@ -22,10 +21,7 @@ SET public = EXCLUDED.public,
     file_size_limit = EXCLUDED.file_size_limit,
     allowed_mime_types = EXCLUDED.allowed_mime_types;
 
--- ============================================================================
--- ITEM-IMAGES BUCKET POLICIES
--- Path convention enforced: <auth.uid()>/<filename>
--- ============================================================================
+-- item-images policies (<auth.uid()>/<filename>)
 DROP POLICY IF EXISTS "item_images_storage_select" ON storage.objects;
 CREATE POLICY "item_images_storage_select"
   ON storage.objects FOR SELECT
@@ -67,10 +63,7 @@ CREATE POLICY "item_images_storage_delete_own_or_admin"
     )
   );
 
--- ============================================================================
--- AVATARS BUCKET POLICIES
--- Path convention enforced: <auth.uid()>/<filename>
--- ============================================================================
+-- avatars policies (<auth.uid()>/<filename>)
 DROP POLICY IF EXISTS "avatars_storage_select" ON storage.objects;
 CREATE POLICY "avatars_storage_select"
   ON storage.objects FOR SELECT

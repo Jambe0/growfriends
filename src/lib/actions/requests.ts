@@ -3,7 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeSupabaseError } from "@/lib/utils/format";
-import { createItemRequestSchema } from "@/lib/validations/schemas";
+import {
+  counterBuyoutOfferSchema,
+  createBuyoutRequestSchema,
+  createItemRequestSchema,
+} from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/database";
 
 export async function createItemRequestAction(
@@ -271,5 +275,139 @@ export async function confirmBorrowReturnByOwnerAction(
   return {
     success: true,
     message: "Pengembalian barang dikonfirmasi. Transaksi selesai dan barang kembali tersedia.",
+  };
+}
+
+export async function createBuyoutRequestAction(
+  rawInput: unknown,
+): Promise<ActionResult<{ requestId: string }>> {
+  const parsed = createBuyoutRequestSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Periksa kembali nominal penawaran dan pesan Anda.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, error: "Konfigurasi Supabase belum diisi." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: "Silakan masuk terlebih dahulu." };
+  }
+
+  const { data, error } = await supabase.rpc("create_buyout_request", {
+    p_item_id: parsed.data.item_id,
+    p_offered_price: parsed.data.offered_price,
+    p_message: parsed.data.message,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: normalizeSupabaseError(error, "Gagal mengirim penawaran tawar beli."),
+    };
+  }
+
+  const requestId = String(data);
+  revalidatePath(`/items/${parsed.data.item_id}`);
+  revalidatePath("/activity");
+  revalidatePath("/notifications");
+  return {
+    success: true,
+    message: "Penawaran tawar beli berhasil dikirim ke pemilik barang.",
+    data: { requestId },
+  };
+}
+
+export async function counterBuyoutOfferAction(
+  rawInput: unknown,
+): Promise<ActionResult<{ round: number }>> {
+  const parsed = counterBuyoutOfferSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: "Periksa kembali nominal harga balasan Anda.",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+    };
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, error: "Konfigurasi Supabase belum diisi." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: "Silakan masuk terlebih dahulu." };
+  }
+
+  const { data, error } = await supabase.rpc("counter_buyout_offer", {
+    p_request_id: parsed.data.request_id,
+    p_new_price: parsed.data.new_price,
+    p_note: parsed.data.note || null,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: normalizeSupabaseError(error, "Gagal mengirim harga balasan."),
+    };
+  }
+
+  revalidatePath(`/requests/${parsed.data.request_id}`);
+  revalidatePath("/activity");
+  revalidatePath("/notifications");
+  return {
+    success: true,
+    message: "Harga balasan berhasil dikirim.",
+    data: { round: Number(data) },
+  };
+}
+
+export async function acceptBuyoutOfferAction(
+  requestId: string,
+  handoverNote?: string,
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  if (!supabase) {
+    return { success: false, error: "Konfigurasi Supabase belum diisi." };
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return { success: false, error: "Silakan masuk terlebih dahulu." };
+  }
+
+  const { error } = await supabase.rpc("accept_buyout_offer", {
+    p_request_id: requestId,
+    p_handover_note: handoverNote?.trim() || null,
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: normalizeSupabaseError(error, "Gagal menyepakati penawaran harga."),
+    };
+  }
+
+  revalidatePath("/");
+  revalidatePath(`/requests/${requestId}`);
+  revalidatePath("/activity");
+  revalidatePath("/explore");
+  revalidatePath("/notifications");
+  return {
+    success: true,
+    message: "Harga disepakati. Silakan koordinasikan serah terima di kampus.",
   };
 }

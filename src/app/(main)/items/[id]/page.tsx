@@ -16,6 +16,7 @@ import { getItemById } from "@/lib/data/queries";
 import { requireAuthenticatedContext } from "@/lib/supabase/server";
 import {
   formatDateID,
+  formatRupiah,
   ITEM_CONDITION_LABELS,
   SHARING_METHOD_DESCRIPTIONS,
   SHARING_METHOD_LABELS,
@@ -33,24 +34,23 @@ export default async function ItemDetailsPage({
   const { id } = await params;
   const { supabase, user, profile } = await requireAuthenticatedContext(`/items/${id}`);
 
-  const item = await getItemById(supabase, id);
+  const [item, activeReqRes] = await Promise.all([
+    getItemById(supabase, id),
+    supabase
+      .from("item_requests")
+      .select("id")
+      .eq("item_id", id)
+      .eq("requester_id", user.id)
+      .in("status", ["PENDING", "APPROVED"])
+      .maybeSingle(),
+  ]);
+
   if (!item || (item.is_removed && item.owner_id !== user.id && profile.role !== "ADMIN")) {
     notFound();
   }
 
   const isOwner = item.owner_id === user.id;
-
-  let existingRequestId: string | null = null;
-  if (!isOwner) {
-    const { data: activeReq } = await supabase
-      .from("item_requests")
-      .select("id")
-      .eq("item_id", item.id)
-      .eq("requester_id", user.id)
-      .in("status", ["PENDING", "APPROVED"])
-      .maybeSingle();
-    existingRequestId = activeReq?.id ?? null;
-  }
+  const existingRequestId = !isOwner ? (activeReqRes.data?.id ?? null) : null;
 
   return (
     <div className="space-y-6">
@@ -117,6 +117,15 @@ export default async function ItemDetailsPage({
                     ? `Batas pinjam: maksimal ${item.borrow_max_days} hari.`
                     : "Durasi pinjam disepakati bersama saat pengajuan."
                   : `Preferensi tukar: ${item.exchange_preference}`}
+              </div>
+            ) : null}
+
+            {item.allow_buyout && item.sharing_method !== "DONATION" ? (
+              <div className="border-b border-[#E6ECE7] bg-[#FDF4EC] px-5 py-3 text-xs font-medium text-[#7D360A]">
+                Opsi Tawar Beli aktif
+                {item.buyout_reference_price
+                  ? ` · Harga patokan pemilik: ${formatRupiah(item.buyout_reference_price)} (bisa dinegosiasikan).`
+                  : " · Ajukan harga penawaranmu langsung ke pemilik."}
               </div>
             ) : null}
 

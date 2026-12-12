@@ -26,7 +26,6 @@ export function ItemGallery({
       <div className="relative flex min-h-[260px] w-full items-center justify-center overflow-hidden rounded-xl border border-[#D9E2DB] bg-[#FAFBF8] p-2 sm:min-h-[340px]">
         {activeImage ? (
           <>
-            {/* Main detail image renders at its natural original aspect ratio without auto-cropping */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={activeImage.public_url}
@@ -34,6 +33,7 @@ export function ItemGallery({
               width={960}
               height={720}
               fetchPriority="high"
+              decoding="async"
               className="mx-auto block h-auto max-h-[560px] w-auto max-w-full rounded-lg object-contain"
             />
             <button
@@ -69,13 +69,14 @@ export function ItemGallery({
                   : "border-[#D9E2DB] opacity-75 hover:opacity-100"
               }`}
             >
-              {/* Small preview thumbnail auto-crops from center so it never stretches */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={img.public_url}
                 alt={`${title} pratinjau ${index + 1}`}
                 width={120}
                 height={96}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover object-center"
               />
             </button>

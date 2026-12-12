@@ -28,13 +28,14 @@ import {
   updateNeedStatusAction,
 } from "@/lib/actions/needs";
 import { formatRelativeTimeID } from "@/lib/utils/format";
-import type { ItemWithDetails, NeedWithDetails } from "@/types/database";
+import type { AvailableItemOption } from "@/lib/data/queries";
+import type { NeedWithDetails } from "@/types/database";
 
 interface NeedCardProps {
   need: NeedWithDetails;
   currentUserId: string;
   isSuspended: boolean;
-  myAvailableItems: ItemWithDetails[];
+  myAvailableItems: AvailableItemOption[];
   isHighlighted?: boolean;
 }
 

@@ -1,12 +1,5 @@
--- GrowFriends Initial Schema Migration
--- Tables: profiles, categories, items, item_images, needs,
---         item_requests, need_responses, transactions, notifications, reports
-
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- ============================================================================
--- ENUM TYPES
--- ============================================================================
 DO $$ BEGIN
   CREATE TYPE public.user_role AS ENUM ('STUDENT', 'ADMIN');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
@@ -57,9 +50,6 @@ DO $$ BEGIN
   );
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
--- ============================================================================
--- UPDATED_AT TRIGGER FUNCTION
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.set_updated_at()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -70,9 +60,6 @@ BEGIN
 END;
 $$;
 
--- ============================================================================
--- 1. PROFILES (Linked 1:1 with auth.users; NEVER stores passwords)
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   full_name text NOT NULL CHECK (char_length(trim(full_name)) BETWEEN 2 AND 120),
@@ -100,9 +87,6 @@ CREATE TRIGGER trg_profiles_updated_at
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 2. CATEGORIES
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL UNIQUE CHECK (char_length(trim(name)) BETWEEN 2 AND 80),
@@ -122,9 +106,6 @@ CREATE TRIGGER trg_categories_updated_at
   BEFORE UPDATE ON public.categories
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 3. ITEMS
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -152,9 +133,6 @@ CREATE TRIGGER trg_items_updated_at
   BEFORE UPDATE ON public.items
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 4. ITEM_IMAGES
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.item_images (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id uuid NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
@@ -172,9 +150,6 @@ CREATE TRIGGER trg_item_images_updated_at
   BEFORE UPDATE ON public.item_images
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 5. NEEDS (Papan Kebutuhan)
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.needs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   owner_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -196,9 +171,6 @@ CREATE TRIGGER trg_needs_updated_at
   BEFORE UPDATE ON public.needs
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 6. ITEM_REQUESTS
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.item_requests (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   item_id uuid NOT NULL REFERENCES public.items(id) ON DELETE CASCADE,
@@ -233,12 +205,10 @@ CREATE INDEX IF NOT EXISTS idx_item_requests_item_id ON public.item_requests(ite
 CREATE INDEX IF NOT EXISTS idx_item_requests_requester ON public.item_requests(requester_id, status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_item_requests_owner ON public.item_requests(owner_id, status, created_at DESC);
 
--- Prevent duplicate active requests by the same student for the same item
 CREATE UNIQUE INDEX IF NOT EXISTS uq_item_requests_active_per_user
   ON public.item_requests (item_id, requester_id)
   WHERE status IN ('PENDING', 'APPROVED');
 
--- Prevent race conditions: at most ONE approved request per item at any time
 CREATE UNIQUE INDEX IF NOT EXISTS uq_item_requests_single_approved
   ON public.item_requests (item_id)
   WHERE status = 'APPROVED';
@@ -248,9 +218,6 @@ CREATE TRIGGER trg_item_requests_updated_at
   BEFORE UPDATE ON public.item_requests
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 7. NEED_RESPONSES
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.need_responses (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   need_id uuid NOT NULL REFERENCES public.needs(id) ON DELETE CASCADE,
@@ -270,9 +237,6 @@ CREATE TRIGGER trg_need_responses_updated_at
   BEFORE UPDATE ON public.need_responses
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 8. TRANSACTIONS
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.transactions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   request_id uuid NOT NULL UNIQUE REFERENCES public.item_requests(id) ON DELETE CASCADE,
@@ -304,9 +268,6 @@ CREATE TRIGGER trg_transactions_updated_at
   BEFORE UPDATE ON public.transactions
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 9. NOTIFICATIONS
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -326,9 +287,6 @@ CREATE TRIGGER trg_notifications_updated_at
   BEFORE UPDATE ON public.notifications
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- 10. REPORTS
--- ============================================================================
 CREATE TABLE IF NOT EXISTS public.reports (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   reporter_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
@@ -352,10 +310,7 @@ CREATE TRIGGER trg_reports_updated_at
   BEFORE UPDATE ON public.reports
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- ============================================================================
--- PUBLIC PROFILES VIEW (Non-private campus identity fields only)
--- Never exposes university_email, nim, contact_whatsapp, or suspended_reason
--- ============================================================================
+-- Non-PII profile fields (superseded by table in 202612120003).
 CREATE OR REPLACE VIEW public.public_profiles AS
 SELECT
   id,
@@ -368,10 +323,7 @@ SELECT
   created_at
 FROM public.profiles;
 
--- ============================================================================
--- AUTH TRIGGER: Auto-create STUDENT profile when a user registers via Supabase Auth
--- Role is ALWAYS hardcoded to 'STUDENT' regardless of client metadata
--- ============================================================================
+-- Create a STUDENT profile automatically on Auth signup.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -424,10 +376,7 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- ============================================================================
--- PRIVILEGE ESCALATION GUARD ON PROFILES
--- Prevents non-admin authenticated users from changing role or suspension state
--- ============================================================================
+-- Block non-admin updates to role, suspension state, or email.
 CREATE OR REPLACE FUNCTION public.prevent_profile_privilege_escalation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -438,7 +387,7 @@ DECLARE
   v_caller uuid := auth.uid();
   v_caller_is_admin boolean := false;
 BEGIN
-  -- Allow direct SQL / service migrations where auth.uid() is null
+  -- Skip check for service-role / direct SQL migrations.
   IF v_caller IS NULL THEN
     RETURN NEW;
   END IF;

@@ -1,7 +1,6 @@
 import { AppHeader } from "@/components/layout/app-header";
 import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { Alert } from "@/components/ui/alert";
-import { getUnreadNotificationCount } from "@/lib/data/queries";
 import { requireAuthenticatedContext } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +10,7 @@ export default async function MainAppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { supabase, user, profile } = await requireAuthenticatedContext();
-  const unreadCount = await getUnreadNotificationCount(supabase, user.id);
+  const { profile, unreadCount } = await requireAuthenticatedContext();
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F4F6F2]">

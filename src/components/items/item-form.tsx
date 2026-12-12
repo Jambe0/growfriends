@@ -11,6 +11,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SelectField } from "@/components/ui/select-field";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { createItemAction, updateItemAction } from "@/lib/actions/items";
 import {
@@ -56,6 +57,8 @@ export function ItemForm({ categories, initialItem }: ItemFormProps) {
       location_note: initialItem?.location_note ?? "",
       borrow_max_days: initialItem?.borrow_max_days ?? "",
       exchange_preference: initialItem?.exchange_preference ?? "",
+      allow_buyout: Boolean(initialItem?.allow_buyout && initialItem?.sharing_method !== "DONATION"),
+      buyout_reference_price: initialItem?.buyout_reference_price ?? "",
       images:
         initialItem?.images.map((img) => ({
           storage_path: img.storage_path,
@@ -65,16 +68,26 @@ export function ItemForm({ categories, initialItem }: ItemFormProps) {
   });
 
   const selectedMethod = useWatch({ control, name: "sharing_method" });
+  const allowBuyout = useWatch({ control, name: "allow_buyout" });
   const watchedImages = useWatch({ control, name: "images" });
   const images = (watchedImages ?? []) as UploadedImageValue[];
 
   function onSubmit(values: ItemFormInput) {
     setServerError(null);
+    const payload: ItemFormInput = {
+      ...values,
+      allow_buyout: values.sharing_method === "DONATION" ? false : Boolean(values.allow_buyout),
+      buyout_reference_price:
+        values.sharing_method === "DONATION" || !values.allow_buyout
+          ? ""
+          : values.buyout_reference_price,
+    };
+
     startTransition(async () => {
       const result =
         isEdit && initialItem
-          ? await updateItemAction(initialItem.id, values)
-          : await createItemAction(values);
+          ? await updateItemAction(initialItem.id, payload)
+          : await createItemAction(payload);
 
       if (!result.success) {
         setServerError(result.error ?? "Gagal menyimpan barang.");
@@ -171,7 +184,14 @@ export function ItemForm({ categories, initialItem }: ItemFormProps) {
                         type="radio"
                         value={method}
                         className="h-4 w-4 accent-[#2B6244]"
-                        {...register("sharing_method")}
+                        {...register("sharing_method", {
+                          onChange: (e) => {
+                            if (e.target.value === "DONATION") {
+                              setValue("allow_buyout", false);
+                              setValue("buyout_reference_price", "");
+                            }
+                          },
+                        })}
                       />
                       <span className="text-sm font-bold text-[#1E2E25]">
                         {SHARING_METHOD_LABELS[method]}
@@ -220,6 +240,58 @@ export function ItemForm({ categories, initialItem }: ItemFormProps) {
               ) : null}
             </div>
           ) : null}
+
+          {selectedMethod !== "DONATION" ? (
+            <div className="space-y-3 rounded-lg border border-[#D9E2DB] bg-[#FAFBF8] p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-0.5">
+                  <Label htmlFor="item-allow-buyout" className="text-sm font-semibold text-[#1E2E25]">
+                    Buka opsi Tawar Beli
+                  </Label>
+                  <p className="text-xs leading-relaxed text-[#4E6156]">
+                    Izinkan mahasiswa lain mengajukan penawaran beli dengan negosiasi harga terstruktur (maksimal 5 putaran).
+                  </p>
+                </div>
+                <Switch
+                  id="item-allow-buyout"
+                  checked={Boolean(allowBuyout)}
+                  onCheckedChange={(checked) => {
+                    setValue("allow_buyout", checked, { shouldValidate: true });
+                    if (!checked) setValue("buyout_reference_price", "");
+                  }}
+                />
+              </div>
+
+              {allowBuyout ? (
+                <div className="space-y-1.5 border-t border-[#E6ECE7] pt-3">
+                  <Label htmlFor="item-buyout-price">
+                    Harga Patokan / Estimasi Awal dalam Rupiah (opsional)
+                  </Label>
+                  <Input
+                    id="item-buyout-price"
+                    type="number"
+                    min={1000}
+                    max={50000000}
+                    step={1000}
+                    placeholder="Contoh: 120000"
+                    {...register("buyout_reference_price")}
+                  />
+                  <p className="text-xs text-[#4E6156]">
+                    Membantu pemohon mengajukan harga yang wajar. Kamu tetap bisa menaikkan, menurunkan, atau menolak tawaran.
+                  </p>
+                  {errors.buyout_reference_price ? (
+                    <p className="text-xs font-medium text-[#A62218]">
+                      {String(errors.buyout_reference_price.message)}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <p className="rounded-lg border border-[#D9E2DB] bg-[#FAFBF8] px-3.5 py-2.5 text-xs text-[#4E6156]">
+              Barang donasi selalu bersifat gratis dan tidak membuka opsi tawar beli.
+            </p>
+          )}
 
           <div className="space-y-1.5">
             <Label htmlFor="item-description">Keterangan Barang</Label>

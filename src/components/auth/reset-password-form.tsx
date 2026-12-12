@@ -8,8 +8,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PasswordInput } from "@/components/ui/password-input";
 import { resetPasswordAction } from "@/lib/actions/auth";
 import { resetPasswordSchema } from "@/lib/validations/schemas";
 
@@ -38,7 +38,7 @@ export function ResetPasswordForm() {
       }
       setFeedback({ type: "success", text: res.message ?? "Kata sandi diperbarui." });
       setTimeout(() => {
-        router.push("/home");
+        router.push("/");
         router.refresh();
       }, 1000);
     });
@@ -60,10 +60,11 @@ export function ResetPasswordForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="reset-password">Kata Sandi Baru</Label>
-          <Input
+          <PasswordInput
             id="reset-password"
-            type="password"
             autoComplete="new-password"
+            placeholder="Min. 8 karakter"
+            aria-invalid={Boolean(errors.password)}
             {...register("password")}
           />
           {errors.password ? (
@@ -73,10 +74,11 @@ export function ResetPasswordForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="reset-confirm">Ulangi Kata Sandi Baru</Label>
-          <Input
+          <PasswordInput
             id="reset-confirm"
-            type="password"
             autoComplete="new-password"
+            placeholder="Ketik ulang kata sandi baru"
+            aria-invalid={Boolean(errors.confirm_password)}
             {...register("confirm_password")}
           />
           {errors.confirm_password ? (

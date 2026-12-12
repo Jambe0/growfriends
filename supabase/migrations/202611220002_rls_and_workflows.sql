@@ -1,8 +1,3 @@
--- GrowFriends Row Level Security & Atomic Workflow Functions
-
--- ============================================================================
--- SECURITY HELPER FUNCTIONS
--- ============================================================================
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS boolean
 LANGUAGE sql
@@ -34,13 +29,9 @@ AS $$
   );
 $$;
 
--- Restrict public_profiles view to authenticated users (not anonymous scrapers)
 REVOKE ALL ON public.public_profiles FROM anon, public;
 GRANT SELECT ON public.public_profiles TO authenticated;
 
--- ============================================================================
--- ENABLE ROW LEVEL SECURITY ON ALL APPLICATION TABLES
--- ============================================================================
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.items ENABLE ROW LEVEL SECURITY;
@@ -52,11 +43,7 @@ ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reports ENABLE ROW LEVEL SECURITY;
 
--- ============================================================================
--- 1. PROFILES POLICIES
--- Private profile fields (email, NIM, WhatsApp) are only readable by owner or admin.
--- Other authenticated students read public campus identity through public.public_profiles.
--- ============================================================================
+-- profiles: private fields are only readable by owner or admin.
 DROP POLICY IF EXISTS "profiles_select_own_or_admin" ON public.profiles;
 CREATE POLICY "profiles_select_own_or_admin"
   ON public.profiles FOR SELECT
@@ -77,9 +64,6 @@ CREATE POLICY "profiles_update_admin"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
--- ============================================================================
--- 2. CATEGORIES POLICIES
--- ============================================================================
 DROP POLICY IF EXISTS "categories_select_all" ON public.categories;
 CREATE POLICY "categories_select_all"
   ON public.categories FOR SELECT
@@ -105,9 +89,6 @@ CREATE POLICY "categories_delete_admin"
   TO authenticated
   USING (public.is_admin());
 
--- ============================================================================
--- 3. ITEMS POLICIES
--- ============================================================================
 DROP POLICY IF EXISTS "items_select_authenticated" ON public.items;
 CREATE POLICY "items_select_authenticated"
   ON public.items FOR SELECT
@@ -148,9 +129,6 @@ CREATE POLICY "items_delete_owner_or_admin"
   TO authenticated
   USING ((auth.uid() = owner_id AND public.is_active_user()) OR public.is_admin());
 
--- ============================================================================
--- 4. ITEM_IMAGES POLICIES
--- ============================================================================
 DROP POLICY IF EXISTS "item_images_select_authenticated" ON public.item_images;
 CREATE POLICY "item_images_select_authenticated"
   ON public.item_images FOR SELECT
@@ -203,9 +181,6 @@ CREATE POLICY "item_images_delete_owner_or_admin"
     )
   );
 
--- ============================================================================
--- 5. NEEDS POLICIES
--- ============================================================================
 DROP POLICY IF EXISTS "needs_select_authenticated" ON public.needs;
 CREATE POLICY "needs_select_authenticated"
   ON public.needs FOR SELECT
@@ -231,11 +206,7 @@ CREATE POLICY "needs_delete_owner_or_admin"
   TO authenticated
   USING ((auth.uid() = owner_id AND public.is_active_user()) OR public.is_admin());
 
--- ============================================================================
--- 6. ITEM_REQUESTS POLICIES
--- Only requester, owner, or admin can read.
--- Mutations are executed through verified SECURITY DEFINER workflow functions below.
--- ============================================================================
+-- item_requests: mutations go through SECURITY DEFINER RPCs below.
 DROP POLICY IF EXISTS "item_requests_select_involved" ON public.item_requests;
 CREATE POLICY "item_requests_select_involved"
   ON public.item_requests FOR SELECT
@@ -246,10 +217,6 @@ CREATE POLICY "item_requests_select_involved"
     OR public.is_admin()
   );
 
--- ============================================================================
--- 7. NEED_RESPONSES POLICIES
--- Visible to responder, need owner, and admins so contact notes stay private.
--- ============================================================================
 DROP POLICY IF EXISTS "need_responses_select_involved" ON public.need_responses;
 CREATE POLICY "need_responses_select_involved"
   ON public.need_responses FOR SELECT
@@ -269,10 +236,6 @@ CREATE POLICY "need_responses_delete_own_or_admin"
   TO authenticated
   USING (responder_id = auth.uid() OR public.is_admin());
 
--- ============================================================================
--- 8. TRANSACTIONS POLICIES
--- Only involved parties and admins can view; transitions occur via atomic RPCs.
--- ============================================================================
 DROP POLICY IF EXISTS "transactions_select_involved" ON public.transactions;
 CREATE POLICY "transactions_select_involved"
   ON public.transactions FOR SELECT
@@ -283,10 +246,6 @@ CREATE POLICY "transactions_select_involved"
     OR public.is_admin()
   );
 
--- ============================================================================
--- 9. NOTIFICATIONS POLICIES
--- Users can ONLY read and update (mark read) their own notifications.
--- ============================================================================
 DROP POLICY IF EXISTS "notifications_select_own" ON public.notifications;
 CREATE POLICY "notifications_select_own"
   ON public.notifications FOR SELECT
@@ -300,11 +259,6 @@ CREATE POLICY "notifications_update_own"
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
--- ============================================================================
--- 10. REPORTS POLICIES
--- Authenticated active users can create reports; only reporter/admin can view;
--- only admin can update/review.
--- ============================================================================
 DROP POLICY IF EXISTS "reports_insert_authenticated" ON public.reports;
 CREATE POLICY "reports_insert_authenticated"
   ON public.reports FOR INSERT
@@ -328,11 +282,6 @@ CREATE POLICY "reports_update_admin"
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
--- ============================================================================
--- ATOMIC WORKFLOW RPCs (Race-condition safe with FOR UPDATE row locks)
--- ============================================================================
-
--- 1) Submit item request (DONATION / BORROWING / EXCHANGE)
 CREATE OR REPLACE FUNCTION public.create_item_request(
   p_item_id uuid,
   p_message text,
@@ -360,7 +309,6 @@ BEGIN
     RAISE EXCEPTION 'Akun Anda sedang ditangguhkan dan tidak dapat mengajukan permintaan.';
   END IF;
 
-  -- Lock item row to prevent concurrent invalid state transitions
   SELECT * INTO v_item
   FROM public.items
   WHERE id = p_item_id
@@ -450,7 +398,6 @@ BEGIN
 END;
 $$;
 
--- 2) Approve request (locks item + request, creates transaction, rejects competing pending requests)
 CREATE OR REPLACE FUNCTION public.approve_item_request(
   p_request_id uuid,
   p_owner_note text DEFAULT NULL,
@@ -502,19 +449,16 @@ BEGIN
     RAISE EXCEPTION 'Barang sedang diproses untuk permintaan lain.';
   END IF;
 
-  -- Approve target request
   UPDATE public.item_requests
   SET status = 'APPROVED',
       owner_note = nullif(trim(coalesce(p_owner_note, '')), ''),
       handover_note = nullif(trim(coalesce(p_handover_note, '')), '')
   WHERE id = v_req.id;
 
-  -- Mark item as PENDING while handover/borrowing is in progress
   UPDATE public.items
   SET status = 'PENDING'
   WHERE id = v_item.id;
 
-  -- Create transaction record
   INSERT INTO public.transactions (
     request_id,
     item_id,
@@ -537,7 +481,6 @@ BEGIN
   )
   RETURNING id INTO v_tx_id;
 
-  -- Notify approved requester
   INSERT INTO public.notifications (user_id, type, title, body, link_url)
   VALUES (
     v_req.requester_id,
@@ -547,7 +490,6 @@ BEGIN
     '/requests/' || v_req.id::text
   );
 
-  -- Auto-reject competing pending requests for the same item
   FOR v_other IN
     SELECT id, requester_id
     FROM public.item_requests
@@ -575,7 +517,6 @@ BEGIN
 END;
 $$;
 
--- 3) Reject request
 CREATE OR REPLACE FUNCTION public.reject_item_request(
   p_request_id uuid,
   p_owner_note text DEFAULT NULL
@@ -629,7 +570,6 @@ BEGIN
 END;
 $$;
 
--- 4) Cancel request (by requester before handover completes)
 CREATE OR REPLACE FUNCTION public.cancel_item_request(p_request_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -695,7 +635,6 @@ BEGIN
 END;
 $$;
 
--- 5) Confirm handover (Owner & Requester mutual confirmation)
 CREATE OR REPLACE FUNCTION public.confirm_handover(
   p_request_id uuid,
   p_handover_location text DEFAULT NULL
@@ -781,7 +720,6 @@ BEGIN
         handover_location = coalesce(nullif(trim(coalesce(p_handover_location, '')), ''), handover_location)
     WHERE id = v_tx.id;
 
-    -- Notify the other party to confirm handover if not yet confirmed
     IF v_uid = v_req.owner_id AND NOT v_requester_ok THEN
       INSERT INTO public.notifications (user_id, type, title, body, link_url)
       VALUES (
@@ -807,7 +745,6 @@ BEGIN
 END;
 $$;
 
--- 6) Borrower confirms item return (BORROWING only)
 CREATE OR REPLACE FUNCTION public.confirm_borrow_return_by_borrower(p_request_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -857,7 +794,6 @@ BEGIN
 END;
 $$;
 
--- 7) Owner confirms returned item and completes borrowing transaction
 CREATE OR REPLACE FUNCTION public.confirm_borrow_return_by_owner(p_request_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -902,7 +838,6 @@ BEGIN
   SET status = 'COMPLETED'
   WHERE id = v_req.id;
 
-  -- Restore lent item to AVAILABLE so it can be shared again
   UPDATE public.items
   SET status = 'AVAILABLE'
   WHERE id = v_req.item_id AND is_removed = false;
@@ -920,7 +855,6 @@ BEGIN
 END;
 $$;
 
--- 8) Respond to a Need post ("Saya Bisa Membantu")
 CREATE OR REPLACE FUNCTION public.create_need_response(
   p_need_id uuid,
   p_message text,
@@ -999,7 +933,6 @@ BEGIN
 END;
 $$;
 
--- 9) Consent-gated contact info for APPROVED / COMPLETED requests only
 CREATE OR REPLACE FUNCTION public.get_request_counterparty_contact(p_request_id uuid)
 RETURNS TABLE (
   counterparty_id uuid,
@@ -1050,7 +983,6 @@ BEGIN
 END;
 $$;
 
--- 10) Due-soon borrowing reminder check (idempotent per day)
 CREATE OR REPLACE FUNCTION public.check_due_borrowings()
 RETURNS integer
 LANGUAGE plpgsql
@@ -1099,7 +1031,6 @@ BEGIN
 END;
 $$;
 
--- 11) Admin-only user moderation RPC (prevents self-demotion or self-suspension)
 CREATE OR REPLACE FUNCTION public.admin_update_user_status(
   p_target_user_id uuid,
   p_is_suspended boolean,
@@ -1137,7 +1068,6 @@ BEGIN
 END;
 $$;
 
--- Grant execution of workflow RPCs strictly to authenticated users
 REVOKE ALL ON FUNCTION public.create_item_request(uuid, text, date, date, text, text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.create_item_request(uuid, text, date, date, text, text) TO authenticated;
 
@@ -1171,7 +1101,6 @@ GRANT EXECUTE ON FUNCTION public.check_due_borrowings() TO authenticated;
 REVOKE ALL ON FUNCTION public.admin_update_user_status(uuid, boolean, text, public.user_role) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.admin_update_user_status(uuid, boolean, text, public.user_role) TO authenticated;
 
--- Optional Realtime publication for live notification updates
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_publication WHERE pubname = 'supabase_realtime') THEN

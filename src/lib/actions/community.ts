@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeSupabaseError, slugifyCategory } from "@/lib/utils/format";
 import { categoryFormSchema, reportSchema } from "@/lib/validations/schemas";
@@ -158,8 +158,9 @@ export async function adminCreateCategoryAction(rawInput: unknown): Promise<Acti
     return { success: false, error: normalizeSupabaseError(error, "Gagal menambahkan kategori.") };
   }
 
+  revalidateTag("categories", "max");
+  revalidatePath("/");
   revalidatePath("/admin");
-  revalidatePath("/home");
   revalidatePath("/explore");
   revalidatePath("/needs");
   return { success: true, message: "Kategori baru berhasil ditambahkan." };
@@ -181,8 +182,9 @@ export async function adminToggleCategoryAction(
     return { success: false, error: normalizeSupabaseError(error, "Gagal memperbarui kategori.") };
   }
 
+  revalidateTag("categories", "max");
+  revalidatePath("/");
   revalidatePath("/admin");
-  revalidatePath("/home");
   revalidatePath("/explore");
   return {
     success: true,

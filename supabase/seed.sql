@@ -1,5 +1,4 @@
--- GrowFriends Initial Seed Data
--- Run after applying all files in supabase/migrations/
+-- Default campus categories. Run after applying all migrations.
 
 INSERT INTO public.categories (name, slug, description, icon_name, sort_order, is_active)
 VALUES
@@ -66,13 +65,5 @@ SET name = EXCLUDED.name,
     sort_order = EXCLUDED.sort_order,
     is_active = EXCLUDED.is_active;
 
--- ============================================================================
--- PROVISIONING INITIAL ADMIN ACCOUNT (Run manually in Supabase SQL Editor)
--- ============================================================================
--- Never assign ADMIN role through public registration.
--- 1. Register your administrator account via /register (or Supabase Auth Dashboard).
--- 2. Run the query below with the administrator's university email:
---
--- UPDATE public.profiles
--- SET role = 'ADMIN'
--- WHERE university_email = 'admin@kampus.ac.id';
+-- Promote an existing account to admin manually in Supabase SQL Editor:
+-- UPDATE public.profiles SET role = 'ADMIN' WHERE university_email = 'admin@student.uinsgd.ac.id';
