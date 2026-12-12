@@ -211,6 +211,8 @@ export async function adminModerateItemAction(
     return { success: false, error: normalizeSupabaseError(error, "Gagal memoderasi barang.") };
   }
 
+  revalidateTag("items", "max");
+  revalidatePath("/");
   revalidatePath("/admin");
   revalidatePath("/explore");
   revalidatePath("/home");
@@ -243,6 +245,8 @@ export async function adminUpdateUserAction(
     };
   }
 
+  revalidateTag("items", "max");
+  revalidateTag("needs", "max");
   revalidatePath("/admin");
   return {
     success: true,

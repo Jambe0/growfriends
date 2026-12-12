@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { compressImageBeforeUpload } from "@/lib/utils/compress-image";
 import { validateImageFileMetadata } from "@/lib/validations/schemas";
 
 export interface UploadedImageValue {
@@ -49,13 +50,14 @@ export function ImageUploader({
     setUploading(true);
 
     const newlyUploaded: UploadedImageValue[] = [];
-    for (const file of toUpload) {
-      const check = validateImageFileMetadata({ type: file.type, size: file.size });
+    for (const rawFile of toUpload) {
+      const check = validateImageFileMetadata({ type: rawFile.type, size: rawFile.size });
       if (!check.valid) {
         setError(check.error ?? "File gambar tidak valid.");
         continue;
       }
 
+      const file = await compressImageBeforeUpload(rawFile, { maxDimension: 1600, quality: 0.82 });
       const formData = new FormData();
       formData.append("bucket", "item-images");
       formData.append("file", file);

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -187,13 +188,12 @@ export default async function RequestDetailsPage({
             <div className="flex items-start gap-4 border-b border-[#E6ECE7] p-5">
               <div className="relative h-18 w-22 shrink-0 overflow-hidden rounded-lg border border-[#D9E2DB] bg-[#ECF1EC]">
                 {cover ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <Image
                     src={cover.public_url}
                     alt={request.item.title}
-                    width={88}
-                    height={72}
-                    className="absolute inset-0 h-full w-full object-cover object-center"
+                    fill
+                    sizes="88px"
+                    className="object-cover object-center"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[#6B9C78]">

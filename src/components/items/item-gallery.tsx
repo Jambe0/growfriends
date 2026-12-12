@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Maximize2, Package } from "lucide-react";
 import {
   Dialog,
@@ -69,15 +70,12 @@ export function ItemGallery({
                   : "border-[#D9E2DB] opacity-75 hover:opacity-100"
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={img.public_url}
                 alt={`${title} pratinjau ${index + 1}`}
-                width={120}
-                height={96}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-center"
+                fill
+                sizes="80px"
+                className="object-cover object-center"
               />
             </button>
           ))}

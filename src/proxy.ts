@@ -28,6 +28,67 @@ function isAuthPath(pathname: string): boolean {
   );
 }
 
+function decodeBase64Url(value: string): string {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const pad = normalized.length % 4;
+  const padded = pad ? normalized + "=".repeat(4 - pad) : normalized;
+  return Buffer.from(padded, "base64").toString("utf8");
+}
+
+function hasFreshSessionCookie(cookies: Array<{ name: string; value: string }>): boolean {
+  const baseNames = new Set<string>();
+  const map = new Map<string, string>();
+
+  for (const c of cookies) {
+    map.set(c.name, c.value);
+    if (/^sb-.+-auth-token$/.test(c.name)) {
+      baseNames.add(c.name);
+    } else {
+      const match = c.name.match(/^(sb-.+-auth-token)\.\d+$/);
+      if (match) baseNames.add(match[1]);
+    }
+  }
+
+  for (const base of baseNames) {
+    let raw = map.get(base);
+    if (!raw) {
+      const parts: string[] = [];
+      for (let i = 0; i < 16; i += 1) {
+        const part = map.get(`${base}.${i}`);
+        if (part === undefined) break;
+        parts.push(part);
+      }
+      raw = parts.join("");
+    }
+    if (!raw) continue;
+
+    try {
+      const jsonText = raw.startsWith("base64-") ? decodeBase64Url(raw.slice(7)) : raw;
+      const parsed = JSON.parse(jsonText) as {
+        access_token?: string;
+        expires_at?: number;
+      };
+      if (typeof parsed.expires_at === "number") {
+        if (parsed.expires_at > Math.floor(Date.now() / 1000) + 60) {
+          return true;
+        }
+      } else if (typeof parsed.access_token === "string") {
+        const payloadPart = parsed.access_token.split(".")[1];
+        if (payloadPart) {
+          const payload = JSON.parse(decodeBase64Url(payloadPart)) as { exp?: number };
+          if (typeof payload.exp === "number" && payload.exp > Math.floor(Date.now() / 1000) + 60) {
+            return true;
+          }
+        }
+      }
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 export async function proxy(request: NextRequest) {
   const config = getSupabaseConfig();
   if (!config) {
@@ -45,6 +106,11 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("next", `${pathname}${search}`);
       return NextResponse.redirect(loginUrl);
     }
+    return NextResponse.next({ request });
+  }
+
+  // Skip redundant Auth network call when token is not close to expiry; RSC verifies via getClaims().
+  if (!isAuthPath(pathname) && hasFreshSessionCookie(allCookies)) {
     return NextResponse.next({ request });
   }
 

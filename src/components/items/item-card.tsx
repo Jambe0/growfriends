@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Package } from "lucide-react";
 import { ItemStatusBadge, SharingMethodBadge } from "@/components/shared/status-badges";
@@ -5,7 +6,13 @@ import { UserAvatar } from "@/components/ui/avatar";
 import { formatRelativeTimeID, formatRupiah } from "@/lib/utils/format";
 import type { ItemWithDetails } from "@/types/database";
 
-export function ItemCard({ item }: { item: ItemWithDetails }) {
+export function ItemCard({
+  item,
+  priority = false,
+}: {
+  item: ItemWithDetails;
+  priority?: boolean;
+}) {
   const coverImage = item.images[0];
 
   return (
@@ -15,15 +22,13 @@ export function ItemCard({ item }: { item: ItemWithDetails }) {
         className="relative block aspect-[4/3] w-full shrink-0 overflow-hidden bg-[#ECF1EC]"
       >
         {coverImage ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <Image
             src={coverImage.public_url}
             alt={item.title}
-            width={640}
-            height={480}
-            loading="lazy"
-            decoding="async"
-            className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+            fill
+            priority={priority}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center gap-1.5 text-[#4E6156]">

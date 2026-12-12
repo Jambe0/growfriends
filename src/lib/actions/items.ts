@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeSupabaseError } from "@/lib/utils/format";
 import { itemFormSchema } from "@/lib/validations/schemas";
@@ -83,6 +83,7 @@ export async function createItemAction(rawInput: unknown): Promise<ActionResult<
     }
   }
 
+  revalidateTag("items", "max");
   revalidatePath("/");
   revalidatePath("/home");
   revalidatePath("/explore");
@@ -197,6 +198,7 @@ export async function updateItemAction(
   }
 
   revalidatePath("/home");
+  revalidateTag("items", "max");
   revalidatePath("/explore");
   revalidatePath(`/items/${itemId}`);
   revalidatePath("/profile");
@@ -264,6 +266,7 @@ export async function deleteItemAction(itemId: string): Promise<ActionResult> {
     await supabase.storage.from("item-images").remove(pathsToRemove);
   }
 
+  revalidateTag("items", "max");
   revalidatePath("/");
   revalidatePath("/home");
   revalidatePath("/explore");
@@ -314,6 +317,7 @@ export async function toggleItemAvailabilityAction(
     return { success: false, error: normalizeSupabaseError(error, "Gagal memperbarui status.") };
   }
 
+  revalidateTag("items", "max");
   revalidatePath(`/items/${itemId}`);
   revalidatePath("/explore");
   revalidatePath("/home");

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Activity, ArrowDownLeft, ArrowUpRight, Package, Tag } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -31,13 +32,12 @@ function RequestRow({
       <div className="flex items-start gap-3.5">
         <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-[#D4DDD6] bg-[#E9EFEA]">
           {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={cover.public_url}
               alt={req.item.title}
-              width={56}
-              height={56}
-              className="absolute inset-0 h-full w-full object-cover object-center"
+              fill
+              sizes="56px"
+              className="object-cover object-center"
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-[#6B9C78]">

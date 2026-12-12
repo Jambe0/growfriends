@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeSupabaseError } from "@/lib/utils/format";
 import {
@@ -93,6 +93,8 @@ export async function approveItemRequestAction(
     };
   }
 
+  revalidateTag("items", "max");
+  revalidatePath("/");
   revalidatePath(`/requests/${requestId}`);
   revalidatePath("/activity");
   revalidatePath("/explore");
@@ -158,6 +160,8 @@ export async function cancelItemRequestAction(requestId: string): Promise<Action
     };
   }
 
+  revalidateTag("items", "max");
+  revalidatePath("/");
   revalidatePath(`/requests/${requestId}`);
   revalidatePath("/activity");
   revalidatePath("/explore");
@@ -192,6 +196,8 @@ export async function confirmHandoverAction(
     };
   }
 
+  revalidateTag("items", "max");
+  revalidatePath("/");
   revalidatePath(`/requests/${requestId}`);
   revalidatePath("/activity");
   revalidatePath("/profile");
@@ -267,6 +273,8 @@ export async function confirmBorrowReturnByOwnerAction(
     };
   }
 
+  revalidateTag("items", "max");
+  revalidatePath("/");
   revalidatePath(`/requests/${requestId}`);
   revalidatePath("/activity");
   revalidatePath("/explore");
@@ -401,6 +409,7 @@ export async function acceptBuyoutOfferAction(
     };
   }
 
+  revalidateTag("items", "max");
   revalidatePath("/");
   revalidatePath(`/requests/${requestId}`);
   revalidatePath("/activity");

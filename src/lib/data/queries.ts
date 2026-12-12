@@ -109,6 +109,161 @@ export async function getCategories(
   return (data as Category[] | null) ?? [];
 }
 
+function createPublicReadClient(): SupabaseClient | null {
+  const config = getSupabaseConfig();
+  if (!config) return null;
+  return createSupabaseClient(config.url, config.publishableKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
+const fetchCachedPublicItems = unstable_cache(
+  async (
+    method: string,
+    buyoutOnly: boolean,
+    categorySlugOrId: string,
+    condition: string,
+    sort: "newest" | "oldest",
+    limit: number,
+  ): Promise<ItemWithDetails[]> => {
+    const publicClient = createPublicReadClient();
+    if (!publicClient) return [];
+
+    let query = publicClient
+      .from("items")
+      .select(
+        `
+        *,
+        category:categories(id, name, slug, icon_name),
+        images:item_images(id, item_id, storage_path, public_url, sort_order, created_at, updated_at)
+      `,
+      )
+      .eq("is_removed", false)
+      .eq("status", "AVAILABLE");
+
+    if (method && ["DONATION", "BORROWING", "EXCHANGE"].includes(method)) {
+      query = query.eq("sharing_method", method);
+    }
+
+    if (condition && ["NEW", "LIKE_NEW", "GOOD", "FAIR"].includes(condition)) {
+      query = query.eq("condition", condition);
+    }
+
+    if (buyoutOnly) {
+      query = query.eq("allow_buyout", true);
+    }
+
+    if (categorySlugOrId) {
+      if (/^[0-9a-f-]{36}$/i.test(categorySlugOrId)) {
+        query = query.eq("category_id", categorySlugOrId);
+      } else {
+        const cachedCats = await getCachedActiveCategories();
+        const matched = cachedCats.find((c) => c.slug === categorySlugOrId);
+        if (!matched) return [];
+        query = query.eq("category_id", matched.id);
+      }
+    }
+
+    query = query.order("created_at", { ascending: sort === "oldest" });
+    if (limit > 0) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return hydrateItems(publicClient, (data as unknown as RawItemRow[]) ?? []);
+  },
+  ["public-available-items-v1"],
+  { revalidate: 30, tags: ["items"] },
+);
+
+export async function getPublicAvailableItems(
+  supabase: SupabaseClient,
+  filters: {
+    method?: SharingMethod | "";
+    buyoutOnly?: boolean;
+    category?: string;
+    condition?: string;
+    sort?: "newest" | "oldest";
+    limit?: number;
+  } = {},
+): Promise<{ items: ItemWithDetails[]; error: string | null }> {
+  try {
+    const items = await fetchCachedPublicItems(
+      filters.method ?? "",
+      Boolean(filters.buyoutOnly),
+      filters.category ?? "",
+      filters.condition ?? "",
+      filters.sort ?? "newest",
+      filters.limit ?? 0,
+    );
+    return { items, error: null };
+  } catch {
+    return getItems(supabase, {
+      ...filters,
+      status: "AVAILABLE",
+    });
+  }
+}
+
+const fetchCachedPublicOpenNeeds = unstable_cache(
+  async (limit: number): Promise<NeedWithDetails[]> => {
+    const publicClient = createPublicReadClient();
+    if (!publicClient) return [];
+
+    let query = publicClient
+      .from("needs")
+      .select(
+        `
+        *,
+        category:categories(id, name, slug, icon_name)
+      `,
+      )
+      .eq("status", "OPEN")
+      .order("created_at", { ascending: false });
+
+    if (limit > 0) {
+      query = query.limit(limit);
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const rows = (data as unknown as RawNeedRow[]) ?? [];
+    if (rows.length === 0) return [];
+
+    const profileMap = await fetchPublicProfilesMap(
+      publicClient,
+      rows.map((r) => r.owner_id),
+    );
+
+    return rows.map((row) => ({
+      ...row,
+      owner: profileMap.get(row.owner_id) ?? null,
+      responses: [],
+    }));
+  },
+  ["public-open-needs-v1"],
+  { revalidate: 30, tags: ["needs"] },
+);
+
+export async function getPublicOpenNeeds(
+  supabase: SupabaseClient,
+  limit = 4,
+): Promise<{ needs: NeedWithDetails[]; error: string | null }> {
+  try {
+    const needs = await fetchCachedPublicOpenNeeds(limit);
+    return { needs, error: null };
+  } catch {
+    return getNeeds(supabase, { status: "OPEN", limit, includeResponses: false });
+  }
+}
+
 interface RawItemRow extends Item {
   category: Pick<Category, "id" | "name" | "slug" | "icon_name"> | null;
   images: ItemImage[] | null;

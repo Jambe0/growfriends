@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { normalizeSupabaseError } from "@/lib/utils/format";
 import { needFormSchema, needResponseSchema } from "@/lib/validations/schemas";
@@ -48,6 +48,8 @@ export async function createNeedAction(rawInput: unknown): Promise<ActionResult<
     };
   }
 
+  revalidateTag("needs", "max");
+  revalidatePath("/");
   revalidatePath("/needs");
   revalidatePath("/home");
   return {
@@ -101,6 +103,8 @@ export async function updateNeedAction(
     };
   }
 
+  revalidateTag("needs", "max");
+  revalidatePath("/");
   revalidatePath("/needs");
   revalidatePath("/home");
   return { success: true, message: "Kebutuhan berhasil diperbarui." };
@@ -135,6 +139,8 @@ export async function updateNeedStatusAction(
     };
   }
 
+  revalidateTag("needs", "max");
+  revalidatePath("/");
   revalidatePath("/needs");
   revalidatePath("/home");
   return {
@@ -174,6 +180,8 @@ export async function deleteNeedAction(needId: string): Promise<ActionResult> {
     };
   }
 
+  revalidateTag("needs", "max");
+  revalidatePath("/");
   revalidatePath("/needs");
   revalidatePath("/home");
   return { success: true, message: "Postingan kebutuhan berhasil dihapus." };

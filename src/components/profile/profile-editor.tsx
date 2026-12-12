@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { updateAvatarAction, updateProfileAction } from "@/lib/actions/auth";
+import { compressImageBeforeUpload } from "@/lib/utils/compress-image";
 import { profileUpdateSchema, validateImageFileMetadata } from "@/lib/validations/schemas";
 import type { Profile } from "@/types/database";
 
@@ -63,9 +64,10 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
 
     setUploadingAvatar(true);
     try {
+      const compressed = await compressImageBeforeUpload(file, { maxDimension: 512, quality: 0.82 });
       const formData = new FormData();
       formData.append("bucket", "avatars");
-      formData.append("file", file);
+      formData.append("file", compressed);
 
       const res = await fetch("/api/uploads", { method: "POST", body: formData });
       const data = (await res.json()) as { public_url?: string; error?: string };

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSiteUrl } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
@@ -230,6 +230,8 @@ export async function updateProfileAction(rawInput: unknown): Promise<ActionResu
     };
   }
 
+  revalidateTag("items", "max");
+  revalidateTag("needs", "max");
   revalidatePath("/profile");
   revalidatePath("/settings");
   revalidatePath("/");
@@ -261,6 +263,8 @@ export async function updateAvatarAction(avatarUrl: string | null): Promise<Acti
     };
   }
 
+  revalidateTag("items", "max");
+  revalidateTag("needs", "max");
   revalidatePath("/profile");
   revalidatePath("/settings");
   revalidatePath("/");
