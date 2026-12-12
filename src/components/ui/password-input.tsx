@@ -56,7 +56,7 @@ const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputProps>(
             aria-label={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             aria-pressed={visible}
             title={visible ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-            className="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-lg text-[#4E6156] transition-colors hover:text-[#1B2A21] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#23533A] disabled:pointer-events-none disabled:opacity-50"
+            className="absolute inset-y-0 right-0 inline-flex w-9 items-center justify-center rounded-r-lg text-[#4E6156] transition-colors hover:text-[#1B2A21] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#23533A] disabled:pointer-events-none disabled:opacity-50 sm:w-10"
           >
             {visible ? (
               <EyeOff className="h-4 w-4" aria-hidden="true" />

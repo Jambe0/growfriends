@@ -108,12 +108,12 @@ export default async function RequestDetailsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9E2DB] pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9E2DB] pb-2.5 sm:pb-3.5">
         <Link
           href="/activity"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E2E25] hover:text-[#2B6244]"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#1E2E25] hover:text-[#2B6244] sm:text-xs"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
           Kembali ke Aktivitas
         </Link>
 
@@ -157,10 +157,12 @@ export default async function RequestDetailsPage({
             steps.length === 5 ? "sm:grid-cols-5" : "sm:grid-cols-4"
           }`}
         >
-          {steps.map((step) => (
+          {steps.map((step, index) => (
             <div
               key={step.num}
-              className={`p-3.5 ${step.done ? "bg-[#E6F0E8]/55" : "bg-white"}`}
+              className={`p-3.5 ${step.done ? "bg-[#E6F0E8]/55" : "bg-white"} ${
+                steps.length === 5 && index === 4 ? "col-span-2 sm:col-span-1" : ""
+              }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#4E6156]">Tahap {step.num}</span>

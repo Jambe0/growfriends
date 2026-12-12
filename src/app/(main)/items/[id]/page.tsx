@@ -54,17 +54,17 @@ export default async function ItemDetailsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D9E2DB] pb-3.5">
-        <div className="flex items-center gap-2 text-xs text-[#4E6156]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D9E2DB] pb-2.5 sm:pb-3.5">
+        <div className="flex min-w-0 items-center gap-2 text-xs text-[#4E6156]">
           <Link
             href="/explore"
-            className="inline-flex items-center gap-1.5 font-semibold text-[#1E2E25] hover:text-[#2B6244]"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-[#1E2E25] hover:text-[#2B6244]"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             Katalog
           </Link>
           <span>/</span>
-          <span>{item.category?.name ?? "Umum"}</span>
+          <span className="truncate">{item.category?.name ?? "Umum"}</span>
         </div>
 
         {!isOwner ? (
@@ -76,12 +76,12 @@ export default async function ItemDetailsPage({
         ) : null}
       </div>
 
-      <div className="grid items-start gap-8 lg:grid-cols-12">
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
         <div className="space-y-6 lg:col-span-7">
           <ItemGallery images={item.images} title={item.title} />
 
           <div className="overflow-hidden rounded-xl border border-[#D9E2DB] bg-white">
-            <div className="border-b border-[#E6ECE7] p-5 sm:p-6">
+            <div className="border-b border-[#E6ECE7] p-4 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <SharingMethodBadge method={item.sharing_method} />
                 <ItemStatusBadge status={item.status} />
@@ -129,7 +129,7 @@ export default async function ItemDetailsPage({
               </div>
             ) : null}
 
-            <div className="p-5 sm:p-6">
+            <div className="p-4 sm:p-6">
               <h2 className="text-sm font-bold text-[#1E2E25]">Deskripsi</h2>
               <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[#2D3D34]">
                 {item.description}

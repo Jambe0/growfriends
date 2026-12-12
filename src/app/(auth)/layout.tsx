@@ -13,18 +13,18 @@ export default function AuthLayout({
   return (
     <div className="flex min-h-screen flex-col bg-[#FAFBF8]">
       <header className="border-b border-[#E3EAE4] bg-[#FAFBF8]">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:h-16 sm:px-6">
           <BrandLogo href="/" size="md" />
           <Link
             href="/"
-            className="text-sm font-medium text-[#4E6156] transition-colors hover:text-[#1E2E25]"
+            className="inline-flex min-h-11 items-center text-sm font-medium text-[#4E6156] transition-colors hover:text-[#1E2E25]"
           >
-            Beranda depan
+            Beranda
           </Link>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-8 sm:px-6">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-4 py-5 sm:px-6 sm:py-8">
         {!configured ? (
           <div className="mb-6">
             <SetupBanner />
@@ -33,7 +33,7 @@ export default function AuthLayout({
 
         <div className="overflow-hidden rounded-2xl border border-[#DCE6DE] bg-white shadow-xs">
           <div className="grid lg:grid-cols-12">
-            <aside className="flex flex-col items-center justify-center border-b border-[#E3EAE4] bg-[#F1F4F0] p-6 text-center sm:p-8 lg:col-span-5 lg:border-r lg:border-b-0">
+            <aside className="hidden flex-col items-center justify-center bg-[#F1F4F0] p-8 text-center lg:col-span-5 lg:flex lg:border-r lg:border-[#E3EAE4]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/auth-campus.svg"
@@ -48,7 +48,7 @@ export default function AuthLayout({
               </p>
             </aside>
 
-            <div className="p-6 sm:p-8 lg:col-span-7 lg:p-10">{children}</div>
+            <div className="p-5 sm:p-8 lg:col-span-7 lg:p-10">{children}</div>
           </div>
         </div>
       </main>

@@ -43,14 +43,13 @@ export default async function NeedsBoardPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border-b border-[#D9E2DB] pb-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1E2E25]">Papan Kebutuhan</h1>
-        </div>
-        <Button variant="warm" size="sm" asChild>
+      <div className="flex items-center justify-between gap-3 border-b border-[#D9E2DB] pb-3.5 sm:pb-4">
+        <h1 className="text-xl font-bold text-[#1E2E25] sm:text-2xl">Papan Kebutuhan</h1>
+        <Button variant="warm" size="sm" className="shrink-0 px-3 sm:min-h-10 sm:px-4 sm:text-sm" asChild>
           <Link href="/needs/create">
             <Plus className="h-4 w-4" aria-hidden="true" />
-            Tulis Kebutuhan
+            <span>Tulis</span>
+            <span className="hidden sm:inline">Kebutuhan</span>
           </Link>
         </Button>
       </div>

@@ -22,8 +22,8 @@ export default async function MainAppLayout({
       )}
 
       <main
-        className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-6 sm:px-6 ${
-          profile ? "pb-24 md:pb-12" : "pb-12"
+        className={`mx-auto w-full max-w-6xl flex-1 px-4 pt-4 sm:px-6 sm:pt-6 ${
+          profile ? "pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12" : "pb-10 sm:pb-12"
         }`}
       >
         {profile?.is_suspended ? (

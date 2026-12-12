@@ -33,39 +33,39 @@ export default async function ProfilePage() {
     <div className="space-y-6">
       <section className="overflow-hidden rounded-xl border border-[#D9E2DB] bg-white">
         <div className="grid divide-y divide-[#D9E2DB] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
-          <div className="flex items-center gap-4 p-5 sm:p-6 lg:col-span-8">
+          <div className="flex items-start gap-3.5 p-4 sm:items-center sm:gap-4 sm:p-6 lg:col-span-8">
             <UserAvatar name={profile.full_name} src={profile.avatar_url} size="xl" />
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-[#1E2E25] sm:text-2xl">
+                <h1 className="text-lg font-bold text-[#1E2E25] sm:text-2xl">
                   {profile.full_name}
                 </h1>
                 <Badge variant={profile.role === "ADMIN" ? "borrowing" : "default"}>
                   {profile.role === "ADMIN" ? "Administrator" : "Mahasiswa"}
                 </Badge>
               </div>
-              <p className="text-sm font-medium text-[#4E6156]">
+              <p className="text-xs font-medium text-[#4E6156] sm:text-sm">
                 {profile.faculty} &middot; {profile.study_program}
               </p>
-              <p className="text-xs text-[#4E6156]">
+              <p className="break-all text-xs text-[#4E6156]">
                 NIM {profile.nim} &middot; {profile.university_email}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-3 divide-x divide-[#D9E2DB] bg-[#FAFBF8] text-center lg:col-span-4">
-            <div className="flex flex-col justify-center p-4">
-              <p className="text-2xl font-bold tabular-nums text-[#1E2E25]">{myItems.length}</p>
+            <div className="flex flex-col justify-center px-2 py-3.5 sm:p-4">
+              <p className="text-xl font-bold tabular-nums text-[#1E2E25] sm:text-2xl">{myItems.length}</p>
               <p className="mt-0.5 text-xs font-medium text-[#4E6156]">Barang</p>
             </div>
-            <div className="flex flex-col justify-center p-4">
-              <p className="text-2xl font-bold tabular-nums text-[#1E2E25]">
+            <div className="flex flex-col justify-center px-2 py-3.5 sm:p-4">
+              <p className="text-xl font-bold tabular-nums text-[#1E2E25] sm:text-2xl">
                 {activeRequests.length}
               </p>
               <p className="mt-0.5 text-xs font-medium text-[#4E6156]">Aktif</p>
             </div>
-            <div className="flex flex-col justify-center p-4">
-              <p className="text-2xl font-bold tabular-nums text-[#2B6244]">
+            <div className="flex flex-col justify-center px-2 py-3.5 sm:p-4">
+              <p className="text-xl font-bold tabular-nums text-[#2B6244] sm:text-2xl">
                 {completedRequests.length}
               </p>
               <p className="mt-0.5 text-xs font-medium text-[#4E6156]">Selesai</p>
@@ -92,7 +92,7 @@ export default async function ProfilePage() {
               actionHref="/items/create"
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
               {myItems.map((item) => (
                 <ItemCard key={item.id} item={item} />
               ))}

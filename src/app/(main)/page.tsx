@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HandHelping, Package, Search } from "lucide-react";
+import { HandHelping, LayoutGrid, Package, Search } from "lucide-react";
 import { ItemCard } from "@/components/items/item-card";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -18,7 +18,11 @@ import {
 } from "@/lib/data/queries";
 import { getAuthContext } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils/cn";
-import { formatRelativeTimeID, formatRupiah } from "@/lib/utils/format";
+import {
+  formatRelativeTimeID,
+  formatRupiah,
+  SHARING_METHOD_LABELS,
+} from "@/lib/utils/format";
 import type { SharingMethod } from "@/types/database";
 
 export const dynamic = "force-dynamic";
@@ -92,10 +96,10 @@ export default async function StorefrontHomePage({
       : "/explore";
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8 sm:space-y-12">
       {!configured ? <SetupBanner /> : null}
 
-      <section className="space-y-5 border-b border-[#D9E2DB] pb-5">
+      <section className="space-y-4 border-b border-[#D9E2DB] pb-4 sm:space-y-5 sm:pb-5">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="space-y-1">
             {profile ? (
@@ -125,26 +129,26 @@ export default async function StorefrontHomePage({
                 Cari barang di katalog
               </Label>
               <Search
-                className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#4E6156]"
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#4E6156]"
                 aria-hidden="true"
               />
               <Input
                 id="home-search-input"
                 name="q"
                 placeholder="Cari buku, kalkulator, jas lab..."
-                className="min-h-11 bg-white pl-10 text-sm"
+                className="bg-white pl-10"
               />
             </div>
-            <Button type="submit" variant="secondary" className="min-h-11 px-4">
+            <Button type="submit" variant="secondary" className="px-3.5 sm:px-4">
               Cari
             </Button>
           </form>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center justify-between gap-3">
           <nav
             aria-label="Filter cepat metode berbagi"
-            className="flex items-center gap-1 overflow-x-auto pb-0.5"
+            className="no-scrollbar -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0"
           >
             {QUICK_TABS.map((tab) => {
               const isActive = activeTabKey === tab.key;
@@ -154,7 +158,7 @@ export default async function StorefrontHomePage({
                   href={tab.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center rounded-lg px-3.5 text-sm font-semibold transition-colors",
+                    "inline-flex min-h-8 shrink-0 items-center rounded-lg px-2.5 text-xs font-semibold transition-colors sm:min-h-10 sm:px-3.5 sm:text-sm",
                     isActive
                       ? "bg-[#2B6244] text-white"
                       : "text-[#4E6156] hover:bg-[#E6F0E8]/70 hover:text-[#1E2E25]",
@@ -168,21 +172,21 @@ export default async function StorefrontHomePage({
 
           <Link
             href="/explore"
-            className="inline-flex min-h-11 items-center text-sm font-semibold text-[#2B6244] hover:underline"
+            className="hidden min-h-11 shrink-0 items-center text-sm font-semibold text-[#2B6244] hover:underline sm:inline-flex"
           >
             Filter lengkap
           </Link>
         </div>
       </section>
 
-      <section aria-labelledby="heading-recent-items" className="space-y-5">
+      <section aria-labelledby="heading-recent-items" className="space-y-4 sm:space-y-5">
         <div className="flex items-baseline justify-between gap-4">
           <h2 id="heading-recent-items" className="text-lg font-bold text-[#1E2E25] sm:text-xl">
             {sectionHeading}
           </h2>
           <Link
             href={exploreAllHref}
-            className="text-sm font-semibold text-[#2B6244] hover:underline"
+            className="shrink-0 text-sm font-semibold text-[#2B6244] hover:underline"
           >
             Lihat semua
           </Link>
@@ -193,9 +197,9 @@ export default async function StorefrontHomePage({
             {recentRes.error}
           </Alert>
         ) : recentRes.items.length > 0 ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
             {recentRes.items.map((item, index) => (
-              <ItemCard key={item.id} item={item} priority={index < 3} />
+              <ItemCard key={item.id} item={item} priority={index < 4} />
             ))}
           </div>
         ) : (
@@ -256,12 +260,12 @@ export default async function StorefrontHomePage({
               <Link
                 key={need.id}
                 href={`/needs?selected=${need.id}`}
-                className="flex flex-col justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#FAFBF8] sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-2.5 px-4 py-3.5 transition-colors hover:bg-[#FAFBF8] sm:flex-row sm:items-center sm:gap-3 sm:px-5 sm:py-4"
               >
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <SharingMethodBadge method={need.preferred_method} />
-                    <h3 className="truncate text-sm font-bold text-[#1E2E25] sm:text-base">
+                    <h3 className="line-clamp-2 text-sm font-bold text-[#1E2E25] sm:truncate sm:text-base">
                       {need.title}
                     </h3>
                   </div>
@@ -290,38 +294,41 @@ export default async function StorefrontHomePage({
       </section>
 
       {recommendedItems.length > 0 && profile ? (
-        <section aria-labelledby="heading-recommended" className="space-y-4">
+        <section
+          aria-labelledby="heading-recommended"
+          className="space-y-2.5 border-t border-[#D9E2DB] pt-6"
+        >
           <div className="flex items-baseline justify-between gap-3">
-            <h2 id="heading-recommended" className="text-lg font-bold text-[#1E2E25]">
-              Sekitar Fakultasmu
+            <h2 id="heading-recommended" className="text-xs font-semibold text-[#4E6156]">
+              Sekitar fakultasmu
             </h2>
-            <span className="text-xs font-medium text-[#4E6156]">{profile.faculty}</span>
+            <span className="truncate text-xs text-[#6E7E74]">{profile.faculty}</span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2">
             {recommendedItems.map((item) => (
               <Link
                 key={item.id}
                 href={`/items/${item.id}`}
-                className="flex items-center justify-between gap-4 rounded-xl border border-[#D9E2DB] bg-white px-4 py-3.5 transition-colors hover:border-[#2B6244]"
+                className="group flex items-center justify-between gap-3 border-b border-[#E3EAE4] py-2 transition-colors last:border-b-0 sm:border-b"
               >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <SharingMethodBadge method={item.sharing_method} />
-                    {item.allow_buyout && item.sharing_method !== "DONATION" ? (
-                      <span className="text-xs font-semibold text-[#9A4312]">
-                        {item.buyout_reference_price
-                          ? `Tawar beli · ${formatRupiah(item.buyout_reference_price)}`
-                          : "Bisa tawar beli"}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="truncate text-sm font-bold text-[#1E2E25]">{item.title}</p>
-                  <p className="truncate text-xs text-[#4E6156]">
-                    {item.owner?.full_name ?? "Mahasiswa"}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-[#2A3B31] group-hover:text-[#2B6244] group-hover:underline sm:text-sm">
+                    {item.title}
+                  </p>
+                  <p className="truncate text-[11px] text-[#4E6156]">
+                    {SHARING_METHOD_LABELS[item.sharing_method]}
+                    {item.allow_buyout && item.sharing_method !== "DONATION"
+                      ? item.buyout_reference_price
+                        ? ` · Tawar ${formatRupiah(item.buyout_reference_price)}`
+                        : " · Tawar beli"
+                      : ""}
+                    {` · ${item.owner?.full_name ?? "Mahasiswa"}`}
                   </p>
                 </div>
-                <span className="shrink-0 text-xs font-semibold text-[#2B6244]">Buka</span>
+                <span className="shrink-0 text-xs font-medium text-[#4E6156] group-hover:text-[#2B6244]">
+                  Lihat
+                </span>
               </Link>
             ))}
           </div>
@@ -331,22 +338,33 @@ export default async function StorefrontHomePage({
       {categories.length > 0 ? (
         <section
           aria-labelledby="heading-categories"
-          className="space-y-3 border-t border-[#D9E2DB] pt-8"
+          className="space-y-2.5 border-t border-[#D9E2DB] pt-6"
         >
-          <h2 id="heading-categories" className="text-sm font-bold text-[#1E2E25]">
-            Telusuri Berdasarkan Kategori
+          <h2 id="heading-categories" className="text-xs font-semibold text-[#4E6156]">
+            Telusuri berdasarkan kategori
           </h2>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
             {categories.map((cat) => (
               <Link
                 key={cat.id}
                 href={`/explore?category=${encodeURIComponent(cat.slug)}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#D9E2DB] bg-white px-3.5 text-sm font-medium text-[#1E2E25] transition-colors hover:border-[#2B6244] hover:bg-[#E6F0E8]/60"
+                className="group inline-flex items-center gap-2 py-1.5 text-xs font-medium text-[#3B4C42] transition-colors hover:text-[#2B6244] sm:text-sm"
               >
-                <CategoryIcon iconName={cat.icon_name} className="h-4 w-4 text-[#2B6244]" />
-                {cat.name}
+                <CategoryIcon
+                  iconName={cat.icon_name}
+                  className="h-3.5 w-3.5 shrink-0 text-[#6E7E74] transition-colors group-hover:text-[#2B6244]"
+                />
+                <span className="truncate group-hover:underline">{cat.name}</span>
               </Link>
             ))}
+
+            <Link
+              href="/explore"
+              className="group inline-flex items-center gap-2 py-1.5 text-xs font-medium text-[#2B6244] transition-colors hover:text-[#1E4731] sm:text-sm"
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate group-hover:underline">Semua kategori</span>
+            </Link>
           </div>
         </section>
       ) : null}

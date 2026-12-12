@@ -95,6 +95,7 @@ function RequestRow({
           asChild
           size="sm"
           variant={isIncoming && req.status === "PENDING" ? "default" : "outline"}
+          className="w-full sm:w-auto"
         >
           <Link href={`/requests/${req.id}`}>
             {isIncoming && req.status === "PENDING" ? "Tinjau Pengajuan" : "Buka Catatan"}

@@ -69,14 +69,14 @@ export default async function ExplorePage({
     <div className="space-y-6">
       {!configured ? <SetupBanner /> : null}
 
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#D9E2DB] pb-4">
-        <h1 className="text-2xl font-bold text-[#1E2E25]">Katalog Barang</h1>
-        <span className="text-xs font-medium text-[#4E6156]">
-          {itemsRes.items.length} barang tersedia
+      <div className="flex items-baseline justify-between gap-3 border-b border-[#D9E2DB] pb-3.5 sm:pb-4">
+        <h1 className="text-xl font-bold text-[#1E2E25] sm:text-2xl">Katalog Barang</h1>
+        <span className="shrink-0 text-xs font-medium text-[#4E6156]">
+          {itemsRes.items.length} barang
         </span>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
         <aside className="lg:sticky lg:top-20 lg:col-span-3">
           <ExploreFilters
             categories={categories}
@@ -100,9 +100,9 @@ export default async function ExplorePage({
               actionHref={user ? "/needs/create" : "/login?next=/needs/create"}
             />
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
               {itemsRes.items.map((item, index) => (
-                <ItemCard key={item.id} item={item} priority={index < 3} />
+                <ItemCard key={item.id} item={item} priority={index < 4} />
               ))}
             </div>
           )}

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,7 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
   const [category, setCategory] = useState(initialValues.category);
   const [method, setMethod] = useState(initialValues.method);
   const [status, setStatus] = useState(initialValues.status);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   function apply(next: { q: string; category: string; method: string; status: string }) {
     const params = new URLSearchParams();
@@ -44,7 +45,8 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
     router.push("/needs");
   }
 
-  const hasFilters = Boolean(q || category || method || status);
+  const extraCount = [Boolean(category), Boolean(method), Boolean(status)].filter(Boolean).length;
+  const hasFilters = Boolean(q || extraCount > 0);
 
   return (
     <form
@@ -54,24 +56,49 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
       }}
       className="flex flex-col gap-3 rounded-xl border border-[#D4DDD6] bg-white p-3.5 lg:flex-row lg:items-center"
     >
-      <div className="relative flex-1">
-        <Label htmlFor="needs-search" className="sr-only">
-          Cari kebutuhan mahasiswa
-        </Label>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#68786F]"
-          aria-hidden="true"
-        />
-        <Input
-          id="needs-search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Cari kalkulator, jas lab, buku..."
-          className="pl-9 text-xs"
-        />
+      <div className="flex flex-1 gap-2">
+        <div className="relative min-w-0 flex-1">
+          <Label htmlFor="needs-search" className="sr-only">
+            Cari kebutuhan mahasiswa
+          </Label>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#68786F]"
+            aria-hidden="true"
+          />
+          <Input
+            id="needs-search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Cari kalkulator, jas lab, buku..."
+            className="pl-10"
+          />
+        </div>
+
+        <Button type="submit" variant="secondary" className="shrink-0 px-3.5 lg:hidden">
+          Cari
+        </Button>
+
+        <Button
+          type="button"
+          variant={mobileOpen || extraCount > 0 ? "default" : "outline"}
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-expanded={mobileOpen}
+          aria-controls="needs-advanced-filters"
+          className="shrink-0 px-3 sm:hidden"
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {extraCount > 0 ? (
+            <span className="rounded bg-white/20 px-1.5 py-0.5 text-[11px] font-bold">
+              {extraCount}
+            </span>
+          ) : null}
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:w-[540px]">
+      <div
+        id="needs-advanced-filters"
+        className={`${mobileOpen ? "grid" : "hidden"} grid-cols-1 gap-2 sm:grid sm:grid-cols-3 lg:w-[500px]`}
+      >
         <div>
           <Label htmlFor="needs-filter-cat" className="sr-only">
             Kategori
@@ -84,7 +111,6 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
               setCategory(val);
               apply({ q, category: val, method, status });
             }}
-            className="text-xs"
           >
             <option value="">Semua Kategori</option>
             {categories.map((cat) => (
@@ -107,7 +133,6 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
               setMethod(val);
               apply({ q, category, method: val, status });
             }}
-            className="text-xs"
           >
             <option value="">Semua Metode</option>
             <option value="DONATION">Donasi</option>
@@ -128,7 +153,6 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
               setStatus(val);
               apply({ q, category, method, status: val });
             }}
-            className="text-xs"
           >
             <option value="">Semua Status</option>
             <option value="OPEN">Masih Dibutuhkan</option>
@@ -138,17 +162,31 @@ export function NeedsFilters({ categories, initialValues }: NeedsFiltersProps) {
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Button type="submit" size="sm" variant="secondary">
+      <div className="hidden items-center gap-2 lg:flex">
+        <Button type="submit" variant="secondary">
           Cari
         </Button>
         {hasFilters ? (
-          <Button type="button" variant="ghost" size="sm" onClick={handleReset}>
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <Button type="button" variant="ghost" onClick={handleReset}>
+            <X className="h-4 w-4" aria-hidden="true" />
             Reset
           </Button>
         ) : null}
       </div>
+
+      {hasFilters ? (
+        <div className={`${mobileOpen ? "block" : "hidden"} sm:block lg:hidden`}>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={handleReset}
+            className="w-full text-[#A62218] hover:bg-[#FEF2F1] sm:w-auto"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+            Reset Filter
+          </Button>
+        </div>
+      ) : null}
     </form>
   );
 }
