@@ -62,7 +62,7 @@ export function GuestHeader() {
 
       <nav
         aria-label="Navigasi seluler publik"
-        className="grid grid-cols-3 border-t border-[#E1E8E2] bg-white md:hidden"
+        className="grid grid-cols-3 border-t border-[#D9E2DB] bg-[#F4F6F2] md:hidden"
       >
         {GUEST_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
@@ -75,7 +75,7 @@ export function GuestHeader() {
               className={cn(
                 "flex min-h-9 items-center justify-center gap-1.5 border-b-2 px-2 py-1.5 text-xs font-semibold transition-colors",
                 active
-                  ? "border-[#2B6244] bg-[#F4F6F2]/70 text-[#1E2E25]"
+                  ? "border-[#2B6244] text-[#1E2E25]"
                   : "border-transparent text-[#4E6156] hover:text-[#1E2E25]",
               )}
             >
